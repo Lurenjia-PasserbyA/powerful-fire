@@ -1,5 +1,7 @@
 import { storage } from '../core/storage';
 
+import { createNetPanel } from './net-panel';
+
 export interface StartMenuSaveInfo {
   level: number;
   kills: number;
@@ -133,6 +135,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       ? `<span class="start-menu__save-dot"></span><div><b>LV ${options.saveInfo.level}</b><small>${options.saveInfo.kills} 击杀 · ${fmtTime(options.saveInfo.playtimeSec)} 行动记录</small></div><em>存档已同步</em>`
       : `<span class="start-menu__save-dot is-new"></span><div><b>NEW OPERATIVE</b><small>从基地篝火开始新的行动</small></div><em>待命</em>`;
   }
+  const menuMultiplayer = createNetPanel(host, { button: false });
   const continueBtn = host.querySelector<HTMLButtonElement>('[data-action="continue"]');
   if (continueBtn) {
     const strong = continueBtn.querySelector('strong');
@@ -177,8 +180,8 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
   }
   host.querySelector('[data-action="coop"]')?.addEventListener('click', () => {
     if (help) help.hidden = true;
-    if (coop) coop.hidden = false;
-    setMode(mode);
+    if (coop) coop.hidden = true;
+    menuMultiplayer.open();
   });
   host.querySelector('[data-action="help"]')?.addEventListener('click', () => {
     if (coop) coop.hidden = true;
