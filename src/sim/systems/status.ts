@@ -30,6 +30,7 @@ export function statusSystem(world: GameWorld, dt: number): void {
     if (!player) continue;
     player.invulnerable = Math.max(0, player.invulnerable - dt);
     player.dodgeCooldown = Math.max(0, player.dodgeCooldown - dt);
+    player.teleportCooldown = Math.max(0, player.teleportCooldown - dt);
     player.weakTimer = Math.max(0, player.weakTimer - dt);
     player.overdrive = Math.max(0, player.overdrive - dt);
     player.overheat = Math.max(0, player.overheat - world.config.combat.overheatDecay * dt);

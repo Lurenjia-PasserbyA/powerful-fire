@@ -109,9 +109,9 @@ export function skillStaminaCost(world: GameWorld, data: SkillData): number {
 
 function effectiveCooldown(world: GameWorld, player: Player, data: SkillData): number {
   if (data.behavior === 'minigun') {
-    return Math.max(0.08, data.cooldown - player.minigunSpin * 0.02);
+    return Math.max(0.08, (data.cooldown - player.minigunSpin * 0.02) * player.cooldownMult);
   }
-  return data.cooldown;
+  return data.cooldown * player.cooldownMult;
 }
 
 function executeSkill(world: GameWorld, id: EntityId, player: Player, skillId: string): void {

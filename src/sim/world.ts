@@ -31,6 +31,7 @@ export interface GameEvents extends Record<string, unknown> {
   'ui:notice': { text: string; kind: string };
   'skill:cast': { id: string; behavior: string; tier: string; x: number; y: number; aimX: number; aimY: number };
   'player:dodge': { x: number; y: number };
+  'player:teleport': { x: number; y: number };
   'player:hurt': { amount: number; x: number; y: number };
   'enemy:hit': { x: number; y: number; amount: number; kind: string };
   'fx:explosion': { x: number; y: number; radius: number; power: number };
@@ -52,7 +53,7 @@ export interface GameProgress {
   unlocked: Set<string>;
   kills: number;
   spent: number;
-  upgrades: { hp: number; speed: number; damage: number };
+  upgrades: { hp: number; speed: number; damage: number; stamina: number; cooldown: number; dodge: number };
   exploredChunks: Set<string>;
   bonfires: Set<string>;
   defeatedBosses: Set<string>;
@@ -236,7 +237,7 @@ export function createGameWorld(options: {
       unlocked: new Set(loadout.unlocked),
       kills: 0,
       spent: 0,
-      upgrades: { hp: 0, speed: 0, damage: 0 },
+      upgrades: { hp: 0, speed: 0, damage: 0, stamina: 0, cooldown: 0, dodge: 0 },
       exploredChunks: new Set<string>(),
       bonfires: new Set<string>(),
       defeatedBosses: new Set<string>(),

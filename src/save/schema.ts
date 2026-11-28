@@ -25,7 +25,7 @@ export interface SaveData {
   loadout: { slots: Array<string | null>; ultimate: string | null };
   world: { exploredChunks: string[]; defeatedBosses: string[]; bonfires: string[] };
   stats: { kills: number; playtimeSec: number; deaths: number };
-  progress: { spent: number; upgrades: { hp: number; speed: number; damage: number } };
+  progress: { spent: number; upgrades: { hp: number; speed: number; damage: number; stamina: number; cooldown: number; dodge: number } };
   settings: SaveSettings;
 }
 
@@ -114,6 +114,9 @@ export function migrateSave(raw: unknown): SaveData | null {
         hp: Math.max(0, Math.round(num(upgrades.hp, 0))),
         speed: Math.max(0, Math.round(num(upgrades.speed, 0))),
         damage: Math.max(0, Math.round(num(upgrades.damage, 0))),
+        stamina: Math.max(0, Math.round(num(upgrades.stamina, 0))),
+        cooldown: Math.max(0, Math.round(num(upgrades.cooldown, 0))),
+        dodge: Math.max(0, Math.round(num(upgrades.dodge, 0))),
       },
     },
     settings: {

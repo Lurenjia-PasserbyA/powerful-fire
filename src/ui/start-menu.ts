@@ -1,5 +1,6 @@
 import { storage } from '../core/storage';
 
+import { randomRoomCode } from '../net/discovery';
 import { createNetPanel } from './net-panel';
 
 export interface StartMenuSaveInfo {
@@ -14,6 +15,8 @@ export interface StartMenuOptions {
   onResume(): void;
   onNewGame(): void;
   onCoop(params: URLSearchParams): void;
+  /** 暂停菜单：在当前存档内开局域网房。 */
+  onHostLan(room: string, name: string): void;
 }
 
 export interface StartMenu {
@@ -50,12 +53,16 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
           <div class="start-menu__actions">
             <button type="button" class="start-menu__cta" data-action="continue">
               <span class="start-menu__cta-kicker">CONTINUE</span>
-              <strong>继续行动</strong><small>保留等级、技能与地图进度</small>
+              <strong>加载存档</strong><small>读取等级、技能与地图进度</small>
             </button>
             <div class="start-menu__secondary">
               <button type="button" data-action="new"><b>新档开始</b><small>NEW RUN</small></button>
-              <button type="button" data-action="coop"><b>联机合作</b><small>CO-OP</small></button>
+              <button type="button" data-action="coop"><b>联机服务器</b><small>PUBLIC SERVER</small></button>
               <button type="button" data-action="help"><b>操作说明</b><small>FIELD MANUAL</small></button>
+            </div>
+            <div class="start-menu__lan" data-role="lan-row" hidden>
+              <label>局域网房间码<input data-field="lan-room" maxlength="8" value="PF" /></label>
+              <button type="button" data-action="lan"><b>局域网开服</b><small>从当前存档开始</small></button>
             </div>
           </div>
         </section>
@@ -66,11 +73,11 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
             <li><b>38</b><span>技能 / SKILLS</span></li>
             <li><b>16</b><span>敌人 / HOSTILES</span></li>
             <li><b>5</b><span>群系 / BIOMES</span></li>
-            <li><b>63</b><span>km² 地图 / WORLD</span></li>
+            <li><b>142</b><span>km² 地图 / WORLD</span></li>
           </ul>
           <div class="start-menu__intel-note">
             <span>MAP EXPANSION</span>
-            <p>新增蓝晶回廊与大火山口。地图扩至 9000×7000，加入可导航地标与新的环境危害。</p>
+            <p>新增蓝晶回廊与大火山口。地图扩至 13500×10500，加入可导航地标与新的环境危害。</p>
           </div>
           <div class="start-menu__intel-note">
             <span>NETWORK</span>
@@ -135,11 +142,16 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       ? `<span class="start-menu__save-dot"></span><div><b>LV ${options.saveInfo.level}</b><small>${options.saveInfo.kills} 击杀 · ${fmtTime(options.saveInfo.playtimeSec)} 行动记录</small></div><em>存档已同步</em>`
       : `<span class="start-menu__save-dot is-new"></span><div><b>NEW OPERATIVE</b><small>从基地篝火开始新的行动</small></div><em>待命</em>`;
   }
-  const menuMultiplayer = createNetPanel(host, { button: false });
+  const menuMultiplayer = createNetPanel(host, { button: false, serversOnly: true });
+  const lanRow = host.querySelector<HTMLElement>('[data-role="lan-row"]');
+  const lanRoom = host.querySelector<HTMLInputElement>('[data-field="lan-room"]');
+  if (lanRoom) lanRoom.value = randomRoomCode();
   const continueBtn = host.querySelector<HTMLButtonElement>('[data-action="continue"]');
   if (continueBtn) {
     const strong = continueBtn.querySelector('strong');
-    if (strong) strong.textContent = options.hasSave ? '继续行动' : '开始行动';
+    if (strong) strong.textContent = options.hasSave ? '加载存档' : '开始行动';
+    const small = continueBtn.querySelector('small');
+    if (small) small.textContent = options.hasSave ? '读取等级、技能与地图进度' : '新种子 · 从基地开始';
   }
 
   const coop = host.querySelector<HTMLElement>('[data-drawer="coop"]');
@@ -182,6 +194,11 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
     if (help) help.hidden = true;
     if (coop) coop.hidden = true;
     menuMultiplayer.open();
+  });
+  host.querySelector('[data-action="lan"]')?.addEventListener('click', () => {
+    const name = storage.getItem('pf.lastName') || 'Host';
+    const room = (lanRoom?.value.trim() || randomRoomCode()).toUpperCase().slice(0, 8);
+    options.onHostLan(room, name);
   });
   host.querySelector('[data-action="help"]')?.addEventListener('click', () => {
     if (coop) coop.hidden = true;
@@ -247,11 +264,15 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       visible = true;
       host.classList.add('is-open');
       host.dataset.pause = pause ? '1' : '0';
+      if (lanRow) lanRow.hidden = !pause;
       host.setAttribute('aria-hidden', 'false');
       const kicker = continueBtn?.querySelector<HTMLElement>('.start-menu__cta-kicker');
       if (kicker) kicker.textContent = pause ? 'RESUME' : 'CONTINUE';
       const strong = continueBtn?.querySelector<HTMLButtonElement>('strong');
-      if (strong) strong.textContent = pause ? '返回行动' : options.hasSave ? '继续行动' : '开始行动';
+      if (strong) strong.textContent = pause ? '返回行动' : options.hasSave ? '加载存档' : '开始行动';
+      if (kicker && !pause) kicker.textContent = options.hasSave ? 'LOAD SAVE' : 'NEW RUN';
+      const sub = continueBtn?.querySelector<HTMLElement>('small');
+      if (sub) sub.textContent = pause ? '行动已暂停 · ESC 返回' : options.hasSave ? '读取等级、技能与地图进度' : '新种子 · 从基地开始';
       const foot = host.querySelector<HTMLElement>('#menu-foot-hint');
       if (foot && pause) foot.textContent = '行动已暂停 // ESC 返回';
     },

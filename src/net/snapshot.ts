@@ -38,6 +38,7 @@ export function buildSnapshot(world: GameWorld, refs: NetPlayerRef[], tick: numb
       kills: player.kills,
       deaths: player.deaths,
       shield: round(player.shield),
+      teleportCooldown: round(player.teleportCooldown),
       remote: player.remote,
     });
   }

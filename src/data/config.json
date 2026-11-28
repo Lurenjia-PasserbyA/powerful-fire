@@ -10,8 +10,8 @@
     "maxFrameSeconds": 0.25
   },
   "world": {
-    "width": 9000,
-    "height": 7000,
+    "width": 13500,
+    "height": 10500,
     "chunkSize": 512,
     "preloadChunks": 2,
     "gridSpacing": 128
@@ -163,6 +163,24 @@
       "costBase": 180,
       "costGrowth": 1.45,
       "maxLevel": 6
+    },
+    "stamina": {
+      "step": 10,
+      "costBase": 140,
+      "costGrowth": 1.38,
+      "maxLevel": 6
+    },
+    "cooldown": {
+      "stepPercent": 0.04,
+      "costBase": 220,
+      "costGrowth": 1.5,
+      "maxLevel": 6
+    },
+    "dodge": {
+      "stepPercent": 0.06,
+      "costBase": 200,
+      "costGrowth": 1.45,
+      "maxLevel": 5
     }
   },
   "startLoadout": {

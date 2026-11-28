@@ -96,6 +96,9 @@ export interface GameConfig {
     hp: { step: number; costBase: number; costGrowth: number; maxLevel: number };
     speed: { stepPercent: number; costBase: number; costGrowth: number; maxLevel: number };
     damage: { stepPercent: number; costBase: number; costGrowth: number; maxLevel: number };
+    stamina: { step: number; costBase: number; costGrowth: number; maxLevel: number };
+    cooldown: { stepPercent: number; costBase: number; costGrowth: number; maxLevel: number };
+    dodge: { stepPercent: number; costBase: number; costGrowth: number; maxLevel: number };
   };
   startLoadout: {
     unlocked: string[];

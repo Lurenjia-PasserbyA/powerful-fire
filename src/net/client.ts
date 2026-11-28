@@ -94,6 +94,12 @@ export class ClientSession {
     return true;
   }
 
+  requestTeleport(target: { x: number; y: number }, base: boolean): boolean {
+    if (!this.connected) return false;
+    this.transport.send({ type: 'teleport', target, base });
+    return true;
+  }
+
   requestLoadout(slots: Array<string | null>, ultimate: string | null): boolean {
     if (!this.connected) return false;
     this.pendingSlots = [...slots];
@@ -197,6 +203,7 @@ export class ClientSession {
     player.kills = local.kills;
     player.deaths = local.deaths;
     player.shield = local.shield;
+    player.teleportCooldown = local.teleportCooldown;
     player.hp = local.hp;
     player.xp = local.xp;
     player.xpToNextLevel = local.xpToNext;

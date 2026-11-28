@@ -32,6 +32,8 @@ import { createHud } from './ui/hud';
 import { createShop } from './ui/shop';
 import { createTouch } from './ui/touch';
 import { createStartMenu } from './ui/start-menu';
+import { createWorldMap } from './ui/world-map';
+import { checkTeleport, commitTeleport } from './sim/teleport';
 import type { Vec2 } from './types';
 
 
@@ -123,6 +125,18 @@ async function bootstrap(): Promise<void> {
       target.search = '';
       search.forEach((value, key) => target.searchParams.set(key, value));
       window.location.href = target.toString();
+    },
+    onHostLan: (room, name) => {
+      void saveStore.saveNow().finally(() => {
+        const target = new URL(window.location.href);
+        target.search = '';
+        target.searchParams.set('net', 'host');
+        target.searchParams.set('room', room);
+        target.searchParams.set('name', name);
+        target.searchParams.set('autostart', '1');
+        if (window.matchMedia('(pointer: coarse)').matches) target.searchParams.set('touch', '1');
+        window.location.href = target.toString();
+      });
     },
   });
   if (menuOpen) startMenu.show();
@@ -222,6 +236,30 @@ async function bootstrap(): Promise<void> {
   const saveHandle = setupSave(saveStore, world, audio, hud);
   net = await setupNet(world, render.layers, hudRoot);
 
+  const worldMap = createWorldMap({
+    host: document.body,
+    world,
+    check: (target, base) => {
+      const result = checkTeleport(world, world.playerId, target, base);
+      return { ok: result.ok, message: result.message, delay: result.delay, target: result.target };
+    },
+    commit: (target, base) => {
+      if (net?.isClient) return net.requestTeleport(target, base);
+      const id = world.playerId;
+      const player = id !== null ? world.players.get(id) : undefined;
+      if (id === null || !player) return false;
+      const cost = base ? 0 : Math.round(player.staminaMax * 0.8);
+      return commitTeleport(world, id, target, cost);
+    },
+  });
+  const mapButton = document.createElement('button');
+  mapButton.type = 'button';
+  mapButton.className = 'hud-map-btn';
+  mapButton.textContent = 'MAP Z';
+  mapButton.title = '打开战略地图 (Z)';
+  mapButton.addEventListener('click', () => worldMap.toggle());
+  hudRoot.appendChild(mapButton);
+
   const mapPointer = (clientX: number, clientY: number): Vec2 => {
     const rect = stage.getBoundingClientRect();
     return viewport.toLogical({ x: clientX - rect.left, y: clientY - rect.top });
@@ -290,17 +328,29 @@ async function bootstrap(): Promise<void> {
 
   const tick = (dt: number): void => {
     if (keyboard.wasPressed('Escape')) {
+      if (worldMap.isOpen) {
+        worldMap.close();
+        keyboard.endStep();
+        return;
+      }
       if (shop.isOpen()) shop.close();
       else if (camp.isUpgradeOpen()) camp.closeUpgrade();
       else if (menuOpen) {
         menuOpen = false;
         startMenu.hide();
       } else if (!net?.active) {
+        worldMap.close();
         menuOpen = true;
         startMenu.show(true);
       }
     }
     if (menuOpen) {
+      keyboard.endStep();
+      return;
+    }
+    if (keyboard.wasPressed('KeyZ')) worldMap.toggle();
+    // 单机打开大地图时暂停模拟；联机保持主机权威时钟，仅屏蔽本地输入。
+    if (worldMap.isOpen && !net?.active) {
       keyboard.endStep();
       return;
     }
@@ -360,6 +410,12 @@ async function bootstrap(): Promise<void> {
       }
     }
 
+    if (worldMap.isOpen) {
+      move = { x: 0, y: 0 };
+      fireHeld = false;
+      dodgePressed = false;
+      ultPressed = false;
+    }
     prevRight = pointer.right;
 
     applyInput(world, {

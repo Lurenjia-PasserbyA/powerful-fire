@@ -164,7 +164,7 @@ export class SaveManager {
       },
       progress: {
         spent: world?.progress.spent ?? 0,
-        upgrades: { ...(world?.progress.upgrades ?? { hp: 0, speed: 0, damage: 0 }) },
+        upgrades: { ...(world?.progress.upgrades ?? { hp: 0, speed: 0, damage: 0, stamina: 0, cooldown: 0, dodge: 0 }) },
       },
       settings: { ...this.settings },
     };

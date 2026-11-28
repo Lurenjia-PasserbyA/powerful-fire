@@ -5,7 +5,8 @@ import type { NetInput, NetMessage, Transport } from './protocol';
 import { buildSnapshot, type NetPlayerRef } from './snapshot';
 import type { Snapshot } from './protocol';
 import { buySkill } from '../sim/systems/economy';
-import { applyUpgrade, type UpgradeKind } from '../sim/upgrades';
+import { applyUpgrade, upgradeKinds, type UpgradeKind } from '../sim/upgrades';
+import { checkTeleport, commitTeleport } from '../sim/teleport';
 
 interface ClientRecord {
   transportId: string;
@@ -94,6 +95,10 @@ export class HostSession {
     }
     if (msg.type === 'upgrade') {
       this.handleUpgrade(from, msg.kind);
+      return;
+    }
+    if (msg.type === 'teleport') {
+      this.handleTeleport(from, msg.target, msg.base);
     }
   }
 
@@ -110,10 +115,25 @@ export class HostSession {
   private handleUpgrade(from: string, kind: UpgradeKind): void {
     const client = this.clients.get(from);
     if (!client) return;
-    if (kind !== 'hp' && kind !== 'speed' && kind !== 'damage') return;
+    if (!upgradeKinds.includes(kind)) return;
     const result = applyUpgrade(this.world, kind, client.entityId);
     this.transport.send(
       { type: 'action-result', action: 'upgrade', ok: result.ok, message: result.message },
+      from,
+    );
+  }
+
+  private handleTeleport(from: string, target: { x: number; y: number }, base: boolean): void {
+    const client = this.clients.get(from);
+    if (!client) return;
+    const check = checkTeleport(this.world, client.entityId, target, Boolean(base));
+    if (!check.ok) {
+      this.transport.send({ type: 'action-result', action: 'teleport', ok: false, message: check.message }, from);
+      return;
+    }
+    const ok = commitTeleport(this.world, client.entityId, check.target, check.cost);
+    this.transport.send(
+      { type: 'action-result', action: 'teleport', ok, message: ok ? '传送完成' : '传送失败' },
       from,
     );
   }

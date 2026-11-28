@@ -90,6 +90,12 @@ export interface Player {
   staminaDelay: number;
   /** 升级台累积的技能伤害加成倍率（1 = 未升级）。 */
   damageMult: number;
+  /** 技能冷却倍率（升级后小于 1）。 */
+  cooldownMult: number;
+  /** 闪避冷却倍率（升级后小于 1）。 */
+  dodgeCooldownMult: number;
+  /** 大地图传送冷却（秒）。 */
+  teleportCooldown: number;
   /** 提示节流，避免「体力不足」每帧刷屏。 */
   noticeCooldown: number;
   /** 联机客机玩家由主机模拟，输入来自网络。 */

@@ -1,19 +1,25 @@
 import type { GameWorld } from './world';
 
-export type UpgradeKind = 'hp' | 'speed' | 'damage';
+export type UpgradeKind = 'hp' | 'speed' | 'damage' | 'stamina' | 'cooldown' | 'dodge';
 
-export const upgradeKinds: UpgradeKind[] = ['hp', 'speed', 'damage'];
+export const upgradeKinds: UpgradeKind[] = ['hp', 'speed', 'damage', 'stamina', 'cooldown', 'dodge'];
 
 export const upgradeLabel: Record<UpgradeKind, string> = {
   hp: '体质强化',
   speed: '疾行训练',
   damage: '烈焰淬炼',
+  stamina: '耐力扩容',
+  cooldown: '冷却压缩',
+  dodge: '闪避专精',
 };
 
 export const upgradeEffectLabel: Record<UpgradeKind, string> = {
   hp: '最大生命 +12',
   speed: '移动速度 +4%',
   damage: '技能伤害 +6%',
+  stamina: '最大体力 +10',
+  cooldown: '技能冷却 -4%',
+  dodge: '闪避冷却 -6%',
 };
 
 export function upgradeLevel(world: GameWorld, kind: UpgradeKind): number {
@@ -65,8 +71,16 @@ export function applyUpgrade(world: GameWorld, kind: UpgradeKind, targetId = wor
       player.hp = Math.min(player.maxHp, player.hp + step);
     } else if (kind === 'speed') {
       movement.speed = world.config.player.speed * (1 + world.config.upgrades.speed.stepPercent * nextLevel);
-    } else {
+    } else if (kind === 'damage') {
       player.damageMult = 1 + world.config.upgrades.damage.stepPercent * nextLevel;
+    } else if (kind === 'stamina') {
+      const step = world.config.upgrades.stamina.step;
+      player.staminaMax += step;
+      player.stamina = Math.min(player.staminaMax, player.stamina + step);
+    } else if (kind === 'cooldown') {
+      player.cooldownMult = Math.max(0.4, 1 - world.config.upgrades.cooldown.stepPercent * nextLevel);
+    } else {
+      player.dodgeCooldownMult = Math.max(0.35, 1 - world.config.upgrades.dodge.stepPercent * nextLevel);
     }
   }
 
@@ -79,7 +93,11 @@ export function syncUpgrades(world: GameWorld): void {
   const hpLevel = upgradeLevel(world, 'hp');
   const speedLevel = upgradeLevel(world, 'speed');
   const damageLevel = upgradeLevel(world, 'damage');
+  const staminaLevel = upgradeLevel(world, 'stamina');
+  const cooldownLevel = upgradeLevel(world, 'cooldown');
+  const dodgeLevel = upgradeLevel(world, 'dodge');
   const baseMaxHp = world.config.player.maxHp;
+  const baseMaxStamina = world.config.stamina.max;
   for (const id of world.playerIds) {
     const player = world.players.get(id);
     const movement = world.movements.get(id);
@@ -88,5 +106,9 @@ export function syncUpgrades(world: GameWorld): void {
     if (player.hp > 0) player.hp = Math.min(player.maxHp, player.hp);
     movement.speed = world.config.player.speed * (1 + world.config.upgrades.speed.stepPercent * speedLevel);
     player.damageMult = 1 + world.config.upgrades.damage.stepPercent * damageLevel;
+    player.staminaMax = baseMaxStamina + world.config.upgrades.stamina.step * staminaLevel;
+    player.stamina = Math.min(player.staminaMax, Math.max(0, player.stamina));
+    player.cooldownMult = Math.max(0.4, 1 - world.config.upgrades.cooldown.stepPercent * cooldownLevel);
+    player.dodgeCooldownMult = Math.max(0.35, 1 - world.config.upgrades.dodge.stepPercent * dodgeLevel);
   }
 }

@@ -45,8 +45,15 @@ export interface NetPanelHandle {
   close(): void;
 }
 
-export function createNetPanel(host: HTMLElement, options: { button?: boolean } = {}): NetPanelHandle {
+export interface NetPanelOptions {
+  button?: boolean;
+  /** 开始菜单的公网服务器入口：只展示服务器与房间，不展示本机联机入口。 */
+  serversOnly?: boolean;
+}
+
+export function createNetPanel(host: HTMLElement, options: NetPanelOptions = {}): NetPanelHandle {
   const withButton = options.button !== false;
+  const serversOnly = options.serversOnly === true;
   const params = new URLSearchParams(window.location.search);
   const active = ['host', 'join', 'client', 'server'].includes(params.get('net') ?? '');
   const room = (params.get('room') ?? 'PF').toUpperCase();
@@ -109,7 +116,7 @@ export function createNetPanel(host: HTMLElement, options: { button?: boolean } 
     const initialBase = toHttpBase(addrParam) || recent[0] || defaultBase();
     panel.innerHTML = `
       <div class="mc-net__window">
-        ${headerMarkup('MULTIPLAYER / CO-OP', '多人游戏')}
+        ${headerMarkup(serversOnly ? 'SERVER BROWSER / ONLINE' : 'MULTIPLAYER / CO-OP', serversOnly ? '联机服务器' : '多人游戏')}
         <div class="mc-net__body">
           <section class="mc-net__screen" data-screen="worlds">
             <div class="mc-net__toolbar">
@@ -132,7 +139,7 @@ export function createNetPanel(host: HTMLElement, options: { button?: boolean } 
             <div class="mc-net__section"><span>世界 / 房间</span><small data-role="room-count"></small></div>
             <div class="mc-net__world-list" data-role="world-list"><p class="mc-net__empty">选择服务器后查看公开世界。</p></div>
 
-            <div class="mc-net__local">
+            <div class="mc-net__local" data-role="local-panel">
               <span class="mc-net__local-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
               <div class="mc-net__local-main"><b>本机世界</b><small>同浏览器 · 无需服务器</small></div>
               <input class="mc-net__input mc-net__local-code" data-role="local-room" maxlength="8" value="${escapeHtml(room)}" aria-label="本机房间码" />
@@ -202,6 +209,9 @@ export function createNetPanel(host: HTMLElement, options: { button?: boolean } 
           </div>
         </footer>
       </div>`;
+    if (serversOnly) {
+      panel.querySelector<HTMLElement>('[data-role="local-panel"]')?.setAttribute('hidden', '');
+    }
   }
 
   if (withButton) host.append(button, panel);

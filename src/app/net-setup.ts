@@ -24,6 +24,8 @@ export interface NetRuntime {
   /** 客机向主机请求购买/升级；房主本地返回 false，走本地逻辑。 */
   requestBuy(skillId: string): boolean;
   requestUpgrade(kind: UpgradeKind): boolean;
+  /** 客机向主机请求传送；房主返回 false，走本地权威。 */
+  requestTeleport(target: { x: number; y: number }, base: boolean): boolean;
   requestLoadout(slots: Array<string | null>, ultimate: string | null): boolean;
   /** 客机 HUD 使用的主机元数据（波次、群系、Boss）。 */
   hudState(): { wave: number; biomeName: string; boss: { name: string; ratio: number } | null } | null;
@@ -140,6 +142,9 @@ export async function setupNet(
       requestUpgrade() {
         return false;
       },
+      requestTeleport() {
+        return false;
+      },
       requestLoadout() {
         return false;
       },
@@ -242,6 +247,9 @@ export async function setupNet(
     },
     requestUpgrade(kind: UpgradeKind) {
       return client?.requestUpgrade(kind) ?? false;
+    },
+    requestTeleport(target, base) {
+      return client?.requestTeleport(target, base) ?? false;
     },
     requestLoadout(slots, ultimate) {
       return client?.requestLoadout(slots, ultimate) ?? false;

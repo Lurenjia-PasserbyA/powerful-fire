@@ -108,7 +108,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
 
 export const BIOME_ORDER: BiomeId[] = ['ember', 'grove', 'crystal', 'rift', 'caldera'];
 
-export const ZONES: BiomeZone[] = [
+const RAW_ZONES: BiomeZone[] = [
   { id: 'ember', x: 0, y: 0, width: 9000, height: 7000 },
   { id: 'grove', x: 900, y: 2400, width: 2600, height: 2800 },
   { id: 'crystal', x: 2600, y: 500, width: 2000, height: 1800 },
@@ -116,7 +116,7 @@ export const ZONES: BiomeZone[] = [
   { id: 'caldera', x: 5000, y: 4400, width: 2600, height: 2000 },
 ];
 
-export const HAZARDS: Hazard[] = [
+const RAW_HAZARDS: Hazard[] = [
   { kind: 'fog', biome: 'grove', x: 1800, y: 2900, radius: 180, slow: 0.62 },
   { kind: 'fog', biome: 'grove', x: 2500, y: 3350, radius: 210, slow: 0.62 },
   { kind: 'fog', biome: 'grove', x: 3100, y: 3900, radius: 190, slow: 0.62 },
@@ -188,7 +188,7 @@ export interface Landmark {
 }
 
 /** 地图地标：纯几何、无碰撞，负责让大地图在视觉与导航上“有地方可去”。 */
-export const LANDMARKS: Landmark[] = [
+const RAW_LANDMARKS: Landmark[] = [
   { id: 'crater-impact', kind: 'crater', name: '坠星坑', x: 760, y: 1550, radius: 230 },
   { id: 'tower-old', kind: 'tower', name: '旧哨塔', x: 520, y: 760, radius: 90, rotation: 0.2 },
   { id: 'ruin-grove', kind: 'ruin', name: '焚林祭坛', x: 2300, y: 3900, radius: 170, rotation: -0.35 },
@@ -198,3 +198,25 @@ export const LANDMARKS: Landmark[] = [
   { id: 'vent-rift', kind: 'vent', name: '热流喷口', x: 7950, y: 3400, radius: 140 },
   { id: 'crater-caldera', kind: 'crater', name: '火山口边缘', x: 6350, y: 5400, radius: 330 },
 ];
+/** 大地图扩展：世界从 9000×7000 扩到 13500×10500，群系、危害与地标按比例展开。 */
+const WORLD_SCALE = 1.5;
+export const ZONES: BiomeZone[] = RAW_ZONES.map((zone) => ({
+  ...zone,
+  x: Math.round(zone.x * WORLD_SCALE),
+  y: Math.round(zone.y * WORLD_SCALE),
+  width: Math.round(zone.width * WORLD_SCALE),
+  height: Math.round(zone.height * WORLD_SCALE),
+}));
+export const HAZARDS: Hazard[] = RAW_HAZARDS.map((hazard) => ({
+  ...hazard,
+  x: Math.round(hazard.x * WORLD_SCALE),
+  y: Math.round(hazard.y * WORLD_SCALE),
+  radius: Math.round(hazard.radius * 1.2),
+}));
+export const LANDMARKS: Landmark[] = RAW_LANDMARKS.map((mark) => ({
+  ...mark,
+  x: Math.round(mark.x * WORLD_SCALE),
+  y: Math.round(mark.y * WORLD_SCALE),
+  radius: Math.round(mark.radius * 1.15),
+}));
+

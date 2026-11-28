@@ -25,6 +25,7 @@ export interface PlayerSnapshot {
   kills: number;
   deaths: number;
   shield: number;
+  teleportCooldown: number;
   remote: boolean;
 }
 
@@ -83,7 +84,7 @@ export interface WorldSnapshot {
 
 export interface ProgressSnapshot {
   unlocked: string[];
-  upgrades: { hp: number; speed: number; damage: number };
+  upgrades: { hp: number; speed: number; damage: number; stamina: number; cooldown: number; dodge: number };
   spent: number;
 }
 
@@ -120,8 +121,9 @@ export type NetMessage =
   | { type: 'input'; input: NetInput }
   | { type: 'snapshot'; snapshot: Snapshot }
   | { type: 'buy'; skillId: string }
-  | { type: 'upgrade'; kind: 'hp' | 'speed' | 'damage' }
-  | { type: 'action-result'; action: 'buy' | 'upgrade'; ok: boolean; message: string }
+  | { type: 'upgrade'; kind: import('../sim/upgrades').UpgradeKind }
+  | { type: 'action-result'; action: 'buy' | 'upgrade' | 'teleport'; ok: boolean; message: string }
+  | { type: 'teleport'; target: Vec2; base: boolean }
   | { type: 'leave' }
   | { type: 'ping' }
   | { type: 'ping'; at: number }

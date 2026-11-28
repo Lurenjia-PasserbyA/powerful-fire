@@ -1,5 +1,5 @@
 import { spawnEnemy } from '../sim/spawn';
-import { applyUpgrade, type UpgradeKind } from '../sim/upgrades';
+import { applyUpgrade, upgradeKinds, type UpgradeKind } from '../sim/upgrades';
 import type { GameWorld } from '../sim/world';
 
 export interface DebugHandle {
@@ -64,7 +64,7 @@ export function installDebug(world: GameWorld, playerId: number): DebugHandle {
       transform.prevY = y;
     },
     upgrade: (kind) => {
-      if (kind === 'hp' || kind === 'speed' || kind === 'damage') applyUpgrade(world, kind as UpgradeKind);
+      if (upgradeKinds.includes(kind as UpgradeKind)) applyUpgrade(world, kind as UpgradeKind);
     },
     setStamina: (value) => {
       const player = world.players.get(playerId);

@@ -52,7 +52,7 @@ function updatePlayer(world: GameWorld, id: EntityId, dt: number): void {
         player.dodgeDir = dir.x === 0 && dir.y === 0 ? { x: fallback.x, y: fallback.y } : dir;
         if (player.dodgeDir.x === 0 && player.dodgeDir.y === 0) player.dodgeDir = { x: 1, y: 0 };
         player.dodgeTimer = dodgeCfg.duration;
-        player.dodgeCooldown = dodgeCfg.cooldown;
+        player.dodgeCooldown = dodgeCfg.cooldown * player.dodgeCooldownMult;
         player.invulnerable = Math.max(player.invulnerable, dodgeCfg.invulnerable);
         world.bus.emit('player:dodge', { x: transform.x, y: transform.y });
       }
