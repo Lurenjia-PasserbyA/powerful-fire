@@ -38,7 +38,7 @@ jobs:
             bundles: msi,nsis
             args: ''
             rust_targets: ''
-          - os: macos-14
+          - os: macos-latest
             label: macos-universal
             bundles: dmg
             args: '--target universal-apple-darwin'
@@ -123,10 +123,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
-
       - name: 安装 SDK 36 与构建工具
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: 安装依赖并构建前端
         run: |
