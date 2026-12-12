@@ -19,8 +19,23 @@ export function biomeSystem(world: GameWorld, dt: number): void {
     player.biome = biome;
     const hazard = hazardAt(transform, biome);
     player.envSlow = hazard?.kind === 'fog' || hazard?.kind === 'crystal' ? hazard.slow ?? 1 : 1;
+    player.envImpactCooldown = Math.max(0, (player.envImpactCooldown ?? 0) - dt);
     if (applyHazardDamage && (hazard?.kind === 'lava' || hazard?.kind === 'crystal') && hazard.dps) {
       damagePlayer(world, hazard.dps * 0.5, id);
+    }
+    // 环境致死：被冲量高速推进熔岩时额外结算一次撞击伤害（15% 最大生命）。
+    if (hazard?.kind === 'lava') {
+      const velocity = world.velocities.get(id);
+      const knockback = world.knockbacks.get(id);
+      const speed = Math.hypot(
+        (velocity?.x ?? 0) + (knockback?.x ?? 0),
+        (velocity?.y ?? 0) + (knockback?.y ?? 0),
+      );
+      if (speed > world.config.physics.lavaImpactSpeed && (player.envImpactCooldown ?? 0) <= 0) {
+        player.envImpactCooldown = 2;
+        damagePlayer(world, player.maxHp * world.config.physics.lavaImpactDamage, id);
+        world.bus.emit('fx:impact', { x: transform.x, y: transform.y, power: 1.4 });
+      }
     }
   }
 

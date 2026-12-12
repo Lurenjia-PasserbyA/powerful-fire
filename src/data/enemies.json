@@ -9,7 +9,8 @@
     "windup": 0.45,
     "attackCooldown": 1.2,
     "xp": 12,
-    "knockbackResist": 0.3
+    "knockbackResist": 0.3,
+    "mass": 1.0
   },
   "emberling": {
     "name": "余烬虫",
@@ -21,7 +22,8 @@
     "windup": 0.32,
     "attackCooldown": 0.9,
     "xp": 8,
-    "knockbackResist": 0.15
+    "knockbackResist": 0.15,
+    "mass": 0.6
   },
   "thornhusk": {
     "name": "焦棘壳",
@@ -33,7 +35,9 @@
     "windup": 0.7,
     "attackCooldown": 1.5,
     "xp": 24,
-    "knockbackResist": 0.55
+    "knockbackResist": 0.55,
+    "mass": 2.2,
+    "hardness": 4
   },
   "cinderling": {
     "name": "烬火幼体",
@@ -45,7 +49,8 @@
     "windup": 0.35,
     "attackCooldown": 0.95,
     "xp": 14,
-    "knockbackResist": 0.2
+    "knockbackResist": 0.2,
+    "mass": 0.7
   },
   "magmaw": {
     "name": "熔岩巨口",
@@ -57,7 +62,9 @@
     "windup": 0.8,
     "attackCooldown": 1.8,
     "xp": 30,
-    "knockbackResist": 0.6
+    "knockbackResist": 0.6,
+    "mass": 3.0,
+    "hardness": 6
   },
   "lavaback": {
     "name": "岩浆背兽",
@@ -69,7 +76,9 @@
     "windup": 0.95,
     "attackCooldown": 2.1,
     "xp": 42,
-    "knockbackResist": 0.78
+    "knockbackResist": 0.78,
+    "mass": 4.5,
+    "hardness": 8
   },
   "ashlord": {
     "name": "灰烬领主",
@@ -83,7 +92,9 @@
     "xp": 220,
     "knockbackResist": 0.95,
     "boss": true,
-    "summonType": "ashwalker"
+    "summonType": "ashwalker",
+    "mass": 12.0,
+    "hardness": 11
   },
   "cinderhound": {
     "name": "烬猎犬",
@@ -98,7 +109,8 @@
     "knockbackResist": 0.2,
     "role": "charger",
     "dashSpeed": 520,
-    "dashDuration": 0.28
+    "dashDuration": 0.28,
+    "mass": 0.8
   },
   "sporeling": {
     "name": "孢囊兽",
@@ -113,7 +125,8 @@
     "knockbackResist": 0.35,
     "role": "bomber",
     "explodeRadius": 96,
-    "explodeDamage": 32
+    "explodeDamage": 32,
+    "mass": 1.2
   },
   "vinecaster": {
     "name": "藤焰术士",
@@ -129,7 +142,8 @@
     "role": "caster",
     "preferredRange": 235,
     "projectileDelay": 0.55,
-    "projectileRadius": 62
+    "projectileRadius": 62,
+    "mass": 0.9
   },
   "obsidian_knight": {
     "name": "黑曜卫士",
@@ -143,7 +157,9 @@
     "xp": 34,
     "knockbackResist": 0.7,
     "role": "melee",
-    "armor": 0.18
+    "armor": 0.18,
+    "mass": 3.6,
+    "hardness": 12
   },
   "magma_wisp": {
     "name": "熔岩浮灵",
@@ -159,7 +175,8 @@
     "role": "caster",
     "preferredRange": 215,
     "projectileDelay": 0.45,
-    "projectileRadius": 70
+    "projectileRadius": 70,
+    "mass": 0.5
   },
   "shard_beetle": {
     "name": "晶簇甲虫",
@@ -174,7 +191,9 @@
     "knockbackResist": 0.45,
     "role": "charger",
     "dashSpeed": 430,
-    "dashDuration": 0.32
+    "dashDuration": 0.32,
+    "mass": 1.8,
+    "hardness": 10
   },
   "ash_priest": {
     "name": "灰烬祭司",
@@ -190,7 +209,8 @@
     "role": "summoner",
     "preferredRange": 260,
     "summonType": "emberling",
-    "summonCount": 3
+    "summonCount": 3,
+    "mass": 1.0
   },
   "caldera_hulk": {
     "name": "火山口巨兽",
@@ -204,7 +224,9 @@
     "xp": 55,
     "knockbackResist": 0.82,
     "role": "melee",
-    "armor": 0.25
+    "armor": 0.25,
+    "mass": 7.0,
+    "hardness": 9
   },
   "crystal_warden": {
     "name": "晶核守望者",
@@ -219,6 +241,8 @@
     "knockbackResist": 0.8,
     "role": "melee",
     "boss": true,
-    "summonType": "shard_beetle"
+    "summonType": "shard_beetle",
+    "mass": 10.0,
+    "hardness": 14
   }
 }

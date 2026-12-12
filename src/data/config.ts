@@ -79,6 +79,26 @@ export interface GameConfig {
     explosionImpulse: number;
     impulseFalloff: number;
     impulseMax: number;
+    /** 手感档位：arcade 有空气刹车，hardcore 滑步更长、后坐力推人、辅助瞄准更窄。 */
+    feel: 'arcade' | 'hardcore';
+    /** 玩家自伤：off / half / full，默认 off。 */
+    selfDamage: 'off' | 'half' | 'full';
+    accel: number;
+    brakeArcade: number;
+    brakeHardcore: number;
+    recoilPush: number;
+    penetrationBase: number;
+    pierceDamageFalloff: number;
+    pierceSpeedFalloff: number;
+    maxPierceTargets: number;
+    bounceDamage: number;
+    bounceMaxPerShot: number;
+    grazeAngle: number;
+    knockbackCap: number;
+    aimAssistArcade: number;
+    aimAssistHardcore: number;
+    lavaImpactSpeed: number;
+    lavaImpactDamage: number;
   };
   base: {
     x: number;
@@ -121,4 +141,4 @@ export interface GameConfig {
  * 全部数值的唯一来源。逻辑层不得硬编码伤害 / 冷却 / 速度 / 价格，
  * 技能与敌人数值分别来自 skills.json / enemies.json。
  */
-export const config: GameConfig = rawConfig;
+export const config: GameConfig = rawConfig as unknown as GameConfig;

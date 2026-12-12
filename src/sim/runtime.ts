@@ -22,6 +22,12 @@ export interface Projectile {
   radius: number;
   damage: number;
   pierce: number;
+  /** 穿透力：与目标硬度对抗，决定伤害衰减与是否被挡。 */
+  penetration: number;
+  /** 已经命中的目标数量，用于贯穿衰减与三目标上限。 */
+  hitCount: number;
+  /** 剩余跳弹次数。 */
+  bounceLeft: number;
   hitIds: EntityId[];
   explodeRadius: number;
   explodeDamage: number;

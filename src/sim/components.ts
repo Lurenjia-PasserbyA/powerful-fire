@@ -103,6 +103,8 @@ export interface Player {
   /** 当前所在群系与雾区减速倍率（1 = 正常）。 */
   biome: BiomeId;
   envSlow: number;
+  /** 环境致死（熔岩撞击）冷却，避免滑行期间连续触发。 */
+  envImpactCooldown?: number;
 }
 
 /** 瞄准点（世界坐标），由 AimResolver 平滑后写入，技能释放统一读这里。 */

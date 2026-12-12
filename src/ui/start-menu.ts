@@ -1,3 +1,4 @@
+import { config } from '../data/config';
 import { storage } from '../core/storage';
 
 import { randomRoomCode } from '../net/discovery';
@@ -39,7 +40,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       <header class="start-menu__head">
         <div class="start-menu__brand">
           <span class="start-menu__glyph">PF</span>
-          <span><b>POWERFUL FIRE</b><small>EMBER PROTOCOL / v1.3.0</small></span>
+          <span><b>POWERFUL FIRE</b><small>EMBER PROTOCOL / v1.4.0</small></span>
         </div>
         <div class="start-menu__net" id="menu-net-status"><i></i><span>探测本地服务…</span></div>
       </header>
@@ -59,6 +60,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
               <button type="button" data-action="new"><b>新档开始</b><small>NEW RUN</small></button>
               <button type="button" data-action="coop"><b>联机服务器</b><small>PUBLIC SERVER</small></button>
               <button type="button" data-action="help"><b>操作说明</b><small>FIELD MANUAL</small></button>
+              <button type="button" data-action="feel"><b>手感档位</b><small data-role="feel-label">ARCADE</small></button>
             </div>
             <div class="start-menu__lan" data-role="lan-row" hidden>
               <label>局域网房间码<input data-field="lan-room" maxlength="8" value="PF" /></label>
@@ -130,7 +132,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       </section>
 
       <footer class="start-menu__foot">
-        <span>LOCAL BUILD // <b id="menu-build">1.3.0</b></span>
+        <span>LOCAL BUILD // <b id="menu-build">1.4.0</b></span>
         <span id="menu-foot-hint">选择行动开始</span>
       </footer>
     </div>
@@ -200,6 +202,16 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
     const room = (lanRoom?.value.trim() || randomRoomCode()).toUpperCase().slice(0, 8);
     options.onHostLan(room, name);
   });
+  const feelLabel = host.querySelector<HTMLElement>('[data-role="feel-label"]');
+  const paintFeel = (): void => {
+    if (feelLabel) feelLabel.textContent = config.physics.feel === 'hardcore' ? 'HARDCORE' : 'ARCADE';
+  };
+  paintFeel();
+  host.querySelector('[data-action="feel"]')?.addEventListener('click', () => {
+    config.physics.feel = config.physics.feel === 'hardcore' ? 'arcade' : 'hardcore';
+    storage.setItem('pf.feel', config.physics.feel);
+    paintFeel();
+  });
   host.querySelector('[data-action="help"]')?.addEventListener('click', () => {
     if (coop) coop.hidden = true;
     if (help) help.hidden = false;
@@ -246,7 +258,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       const data = (await response.json()) as { ok?: boolean; version?: string };
       if (!data.ok) throw new Error('offline');
       const status = host.querySelector<HTMLElement>('#menu-net-status');
-      if (status) status.innerHTML = `<i class="is-online"></i><span>LOCAL SERVER ONLINE · v${data.version ?? '1.3.0'}</span>`;
+      if (status) status.innerHTML = `<i class="is-online"></i><span>LOCAL SERVER ONLINE · v${data.version ?? '1.4.0'}</span>`;
       const foot = host.querySelector<HTMLElement>('#menu-foot-hint');
       if (foot) foot.textContent = '局域网服务已就绪';
     })

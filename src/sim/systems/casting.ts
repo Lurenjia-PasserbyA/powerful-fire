@@ -4,6 +4,7 @@ import type { Player } from '../components';
 import type { CastContext } from '../runtime';
 import type { EntityId } from '../../types';
 import { sendNotice } from './notice';
+import { applyKnockback } from './damage';
 import { consumeUlt, controlInput } from '../player-input';
 
 /** 技能释放：所有玩家（本地 + 联机队友）共用冷却/前摇/体力规则。 */
@@ -143,6 +144,18 @@ function executeSkill(world: GameWorld, id: EntityId, player: Player, skillId: s
     def.fire(ctx);
   } finally {
     world.activeOwner = previousOwner;
+  }
+
+  // hardcore：重击与大招的后坐力真的推动角色，arcade 只保留镜头后坐。
+  const phys = world.config.physics;
+  if (phys.feel === 'hardcore' && phys.recoilPush > 0) {
+    const tierScale = def.data.tier === 'ultimate' ? 2 : def.data.tier === 'power' ? 1 : 0.45;
+    const dx = transform.x - aim.x;
+    const dy = transform.y - aim.y;
+    const len = Math.hypot(dx, dy);
+    if (len > 0.001) {
+      applyKnockback(world, id, { x: dx / len, y: dy / len }, phys.recoilPush * tierScale, 0.2);
+    }
   }
 }
 

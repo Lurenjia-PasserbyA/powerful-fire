@@ -1,5 +1,6 @@
 import { clampToBounds } from '../core/math';
 import { clampOutsideBase } from '../sim/base';
+import { enemyData } from '../data/enemies';
 import type { EntityId, Vec2 } from '../types';
 import type { GameWorld } from '../sim/world';
 
@@ -24,9 +25,14 @@ function cellKey(cx: number, cy: number): string {
   return cx + ':' + cy;
 }
 
-function bodyMass(world: GameWorld, radius: number, isPlayer: boolean): number {
+function bodyMass(world: GameWorld, id: EntityId, radius: number, isPlayer: boolean): number {
   const cfg = world.config.physics;
   if (isPlayer) return cfg.playerMass;
+  const type = world.enemies.get(id)?.type;
+  if (type) {
+    const data = enemyData(type);
+    if (typeof data.mass === 'number') return Math.max(0.2, data.mass * cfg.enemyMassBase);
+  }
   const m = cfg.enemyMassBase * (radius / 14) * (radius / 14);
   return Math.max(0.35, m);
 }
@@ -45,7 +51,7 @@ export function collectBodies(world: GameWorld): PhysicsBody[] {
       x: transform.x,
       y: transform.y,
       r: movement.radius,
-      mass: bodyMass(world, movement.radius, isPlayer),
+      mass: bodyMass(world, id, movement.radius, isPlayer),
       isPlayer,
     });
   }
@@ -118,6 +124,23 @@ export function resolveOverlaps(world: GameWorld): void {
 export function applyRadialImpulse(world: GameWorld, x: number, y: number, radius: number): void {
   const cfg = world.config.physics;
   if (!cfg.enabled || radius <= 0) return;
+  // 自伤开启时，爆炸同样推玩家：half 档推力减半，full 档与敌人同力度。
+  if (cfg.selfDamage !== 'off') {
+    const playerScale = cfg.selfDamage === 'full' ? 1 : 0.5;
+    for (const id of world.players.keys()) {
+      const transform = world.transforms.get(id);
+      if (!transform) continue;
+      const dx = transform.x - x;
+      const dy = transform.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius) continue;
+      const falloff = Math.pow(1 - dist / radius, 1 + cfg.impulseFalloff);
+      const force = (Math.min(cfg.impulseMax, cfg.explosionImpulse * falloff) / cfg.playerMass) * playerScale;
+      if (force < 1) continue;
+      const dir = dist < 0.001 ? { x: 1, y: 0 } : { x: dx / dist, y: dy / dist };
+      applyImpulse(world, id, dir, force);
+    }
+  }
   for (const id of world.enemies.keys()) {
     const transform = world.transforms.get(id);
     const movement = world.movements.get(id);
@@ -128,7 +151,7 @@ export function applyRadialImpulse(world: GameWorld, x: number, y: number, radiu
     if (dist > radius) continue;
 
     const falloff = 1 - dist / radius;
-    const mass = bodyMass(world, movement.radius, false);
+    const mass = bodyMass(world, id, movement.radius, false);
     const shaped = Math.pow(falloff, 1 + cfg.impulseFalloff);
     const force = Math.min(cfg.impulseMax, cfg.explosionImpulse * shaped) / mass;
     if (force < 1) continue;

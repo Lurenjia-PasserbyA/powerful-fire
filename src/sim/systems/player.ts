@@ -13,6 +13,11 @@ import { consumeDodge, controlInput } from '../player-input';
  * 玩家控制：本地与远端玩家共用同一套移动/闪避/体力/基地回复逻辑。
  * 背后由 movementSystem 统一积分，HUD 只读本地玩家。
  */
+function approach(value: number, target: number, maxDelta: number): number {
+  if (value < target) return Math.min(target, value + maxDelta);
+  return Math.max(target, value - maxDelta);
+}
+
 export function playerSystem(world: GameWorld, dt: number): void {
   for (const id of world.playerIds) updatePlayer(world, id, dt);
 }
@@ -73,15 +78,17 @@ function updatePlayer(world: GameWorld, id: EntityId, dt: number): void {
       player.staminaDelay = staminaCfg.regenDelay;
     }
     const speed = movement.speed * (sprinting ? staminaCfg.sprintMultiplier : 1);
-    // 起步/转向带短促加速，避免瞬间折返的“纸片手感”；闪避仍然瞬时。
-    const accel = 1 - Math.exp(-24 * dt);
-    velocity.x += (input.move.x * speed - velocity.x) * accel;
-    velocity.y += (input.move.y * speed - velocity.y) * accel;
-  }
-
-  if (!hasInput && player.dodgeTimer <= 0) {
-    velocity.x = 0;
-    velocity.y = 0;
+    const phys = cfg.physics;
+    if (hasInput) {
+      // 加速度是有限值：转向与起步有短促过渡，闪避仍然瞬时。
+      velocity.x = approach(velocity.x, input.move.x * speed, phys.accel * dt);
+      velocity.y = approach(velocity.y, input.move.y * speed, phys.accel * dt);
+    } else {
+      // 动量继承：松键后按有限减速度滑行，arcade 约 40px、hardcore 约 75px。
+      const brake = phys.feel === 'hardcore' ? phys.brakeHardcore : phys.brakeArcade;
+      velocity.x = approach(velocity.x, 0, brake * dt);
+      velocity.y = approach(velocity.y, 0, brake * dt);
+    }
   }
 
   if (player.staminaDelay > 0) {

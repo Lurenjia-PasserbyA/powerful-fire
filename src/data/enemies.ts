@@ -23,6 +23,10 @@ export interface EnemyData {
   projectileDelay?: number;
   projectileRadius?: number;
   armor?: number;
+  /** 质量：分离与冲量按质量反比分配，Boss 远重于小怪。 */
+  mass?: number;
+  /** 硬度：与投射物穿透力对抗，越高越吃穿透衰减，浅角度命中会跳弹。 */
+  hardness?: number;
 }
 
 export type EnemyKey = keyof typeof rawEnemies;

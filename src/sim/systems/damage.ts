@@ -28,6 +28,14 @@ export function applyKnockback(world: GameWorld, id: EntityId, dir: Vec2, force:
   const scale = force * (1 - Math.min(0.9, resist));
   kb.x += unit.x * scale;
   kb.y += unit.y * scale;
+  // 同一帧多次击退只保留一次合成结果，上限由物理配置给出，避免叠成“双倍击飞”。
+  const cap = world.config.physics.knockbackCap;
+  const magnitude = Math.hypot(kb.x, kb.y);
+  if (magnitude > cap) {
+    const k = cap / magnitude;
+    kb.x *= k;
+    kb.y *= k;
+  }
 }
 
 /** 单体伤害结算：熔蚀减防、护盾吸收、点燃/易燃/熔蚀施加、伤害数字与击杀都在这里收口。 */

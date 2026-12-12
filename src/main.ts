@@ -1,6 +1,7 @@
 import './ui/styles/acrylic.css';
 import { GameLoop } from './core/loop';
 import { config } from './data/config';
+import { storage } from './core/storage';
 import { buildRegistry } from './skills/registry';
 import { AimResolver } from './input/aim-resolver';
 import { Keyboard } from './input/keyboard';
@@ -296,13 +297,14 @@ async function bootstrap(): Promise<void> {
     return best;
   }
 
-  /** 瞄准辅助：目标与拖动方向的夹角小于 20° 时吸附。 */
+  /** 瞄准辅助：目标与拖动方向的夹角小于档位锥角时吸附（arcade 20°、hardcore 10°）。 */
   function assistAim(aim: Vec2): Vec2 {
     const playerTransform = world.transforms.get(playerId);
     if (!playerTransform) return aim;
     const baseAngle = Math.atan2(aim.y - playerTransform.y, aim.x - playerTransform.x);
     let best: Vec2 | null = null;
-    let bestDelta = 0.34;
+    const cone = config.physics.feel === 'hardcore' ? config.physics.aimAssistHardcore : config.physics.aimAssistArcade;
+    let bestDelta = cone;
     for (const id of world.enemies.keys()) {
       const transform = world.transforms.get(id);
       const health = world.healths.get(id);
@@ -320,7 +322,16 @@ async function bootstrap(): Promise<void> {
     return best ?? aim;
   }
 
-  const backend = detectBackend(render.app);
+    // 手感档位与自伤：URL 参数优先，其次本地记忆，最后用 config 默认值。
+  const bootParams = new URLSearchParams(window.location.search);
+  const feelParam = bootParams.get('feel');
+  const feelStored = storage.getItem('pf.feel');
+  if (feelParam === 'hardcore' || feelParam === 'arcade') config.physics.feel = feelParam;
+  else if (feelStored === 'hardcore' || feelStored === 'arcade') config.physics.feel = feelStored;
+  const selfParam = bootParams.get('self');
+  if (selfParam === 'off' || selfParam === 'half' || selfParam === 'full') config.physics.selfDamage = selfParam;
+
+const backend = detectBackend(render.app);
   // 无 GPU（Canvas 2D 软渲染）时关闭背景模糊，保住 60fps；有 GPU 时保留完整亚克力
   if (backend === 'CANVAS 2D') document.body.classList.add('perf-lite');
   let prevRight = false;

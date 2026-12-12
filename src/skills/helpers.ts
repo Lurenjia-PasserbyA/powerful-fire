@@ -1,5 +1,6 @@
 import { angleBetween } from '../core/math';
 import type { Area, AreaKind, Projectile, ProjectileKind } from '../sim/runtime';
+import { config } from '../data/config';
 import type { GameWorld } from '../sim/world';
 import { applyDamage, applyKnockback } from '../sim/systems/damage';
 import type { DamageOptions } from '../sim/systems/damage-types';
@@ -26,6 +27,10 @@ export interface ProjectileOptions {
   flammable?: number;
   corroding?: number;
   knockback?: number;
+  /** 穿透力，默认取 config.physics.penetrationBase。 */
+  penetration?: number;
+  /** 跳弹次数，默认 0；只有带跳弹语义的技能需要填。 */
+  bounce?: number;
   boomerang?: boolean;
   maxTravel?: number;
   scale?: number;
@@ -49,6 +54,9 @@ export function spawnProjectile(world: GameWorld, opts: ProjectileOptions): Proj
   p.radius = opts.radius ?? 7;
   p.damage = opts.damage;
   p.pierce = opts.pierce ?? 0;
+  p.penetration = opts.penetration ?? config.physics.penetrationBase;
+  p.hitCount = 0;
+  p.bounceLeft = opts.bounce ?? 0;
   p.hitIds.length = 0;
   p.explodeRadius = opts.explodeRadius ?? 0;
   p.explodeDamage = opts.explodeDamage ?? 0;
