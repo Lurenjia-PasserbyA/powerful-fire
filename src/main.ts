@@ -35,6 +35,9 @@ import { createHud } from './ui/hud';
 import { createShop } from './ui/shop';
 import { createTouch } from './ui/touch';
 import { createStartMenu } from './ui/start-menu';
+import { createSettingsPanel } from './ui/settings';
+import { applySettings, loadSettings, saveSettings, type GameSettings } from './app/settings';
+import { VERSION } from './app/version';
 import { createWorldMap } from './ui/world-map';
 import { checkTeleport, commitTeleport } from './sim/teleport';
 import type { Vec2 } from './types';
@@ -45,6 +48,14 @@ async function bootstrap(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const saveStore = new SaveManager();
   const loadedSave = await saveStore.load();
+
+  const settings = loadSettings();
+  // URL 参数优先于本地记忆，方便分享特定手感档位的直链。
+  const bootFeel = params.get('feel');
+  if (bootFeel === 'arcade' || bootFeel === 'hardcore') settings.feel = bootFeel;
+  const bootSelf = params.get('self');
+  if (bootSelf === 'off' || bootSelf === 'half' || bootSelf === 'full') settings.selfDamage = bootSelf;
+  applySettings(settings);
 
   const hud = createHud(hudRoot);
   const { audio } = setupAudio(hudRoot, (volumes, muted) => saveStore.setSettings(volumes, muted));
@@ -90,6 +101,17 @@ async function bootstrap(): Promise<void> {
   const floating = new FloatingTextLayer(fxRoot);
   const effects = new EffectLayer(render.layers.vfx);
 
+  /** 把设置写进各运行时模块：镜头、粒子、准星、伤害数字、HUD 诊断。 */
+  const syncSettings = (): void => {
+    applySettings(settings);
+    camera.shakeScale = settings.shake;
+    camera.recoilScale = settings.recoil;
+    effects.setDensity(settings.particles);
+    floating.setEnabled(settings.damageNumbers);
+    hudRoot.classList.toggle('is-diag-off', !settings.diag);
+  };
+  syncSettings();
+
   const keyboard = new Keyboard(config.bindings);
   keyboard.attach();
   const mouse = new Mouse(canvas);
@@ -131,6 +153,7 @@ async function bootstrap(): Promise<void> {
       search.forEach((value, key) => target.searchParams.set(key, value));
       window.location.href = target.toString();
     },
+    onSettings: () => settingsPanel.open(),
     onHostLan: (room, name) => {
       void saveStore.saveNow().finally(() => {
         const target = new URL(window.location.href);
@@ -265,6 +288,32 @@ async function bootstrap(): Promise<void> {
   mapButton.addEventListener('click', () => worldMap.toggle());
   hudRoot.appendChild(mapButton);
 
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.className = 'hud-map-btn hud-settings-btn';
+  settingsButton.textContent = 'SET ⚙';
+  settingsButton.title = '游戏设置 (Esc 关闭)';
+  hudRoot.appendChild(settingsButton);
+
+  const settingsPanel = createSettingsPanel(document.body, {
+    settings,
+    audio,
+    version: VERSION,
+    saveInfo: loadedSave
+      ? { level: loadedSave.player.level, kills: loadedSave.stats.kills, playtimeSec: loadedSave.stats.playtimeSec }
+      : null,
+    onChange: (patch: Partial<GameSettings>) => {
+      Object.assign(settings, patch);
+      saveSettings(settings);
+      syncSettings();
+    },
+    onAudio: (volumes, muted) => saveStore.setSettings(volumes, muted),
+  });
+  settingsButton.addEventListener('click', () => {
+    audio.playUi('uiClick');
+    settingsPanel.toggle();
+  });
+
   const mapPointer = (clientX: number, clientY: number): Vec2 => {
     const rect = stage.getBoundingClientRect();
     return viewport.toLogical({ x: clientX - rect.left, y: clientY - rect.top });
@@ -307,7 +356,10 @@ async function bootstrap(): Promise<void> {
     if (!playerTransform) return aim;
     const baseAngle = Math.atan2(aim.y - playerTransform.y, aim.x - playerTransform.x);
     let best: Vec2 | null = null;
-    const cone = config.physics.feel === 'hardcore' ? config.physics.aimAssistHardcore : config.physics.aimAssistArcade;
+    const baseCone = config.physics.feel === 'hardcore' ? config.physics.aimAssistHardcore : config.physics.aimAssistArcade;
+    const assistScale = settings.aimAssist === 'off' ? 0 : settings.aimAssist === 'strong' ? 1.6 : 1;
+    const cone = baseCone * assistScale;
+    if (cone <= 0) return aim;
     let bestDelta = cone;
     for (const id of world.enemies.keys()) {
       const transform = world.transforms.get(id);
@@ -326,22 +378,18 @@ async function bootstrap(): Promise<void> {
     return best ?? aim;
   }
 
-    // 手感档位与自伤：URL 参数优先，其次本地记忆，最后用 config 默认值。
-  const bootParams = new URLSearchParams(window.location.search);
-  const feelParam = bootParams.get('feel');
-  const feelStored = storage.getItem('pf.feel');
-  if (feelParam === 'hardcore' || feelParam === 'arcade') config.physics.feel = feelParam;
-  else if (feelStored === 'hardcore' || feelStored === 'arcade') config.physics.feel = feelStored;
-  const selfParam = bootParams.get('self');
-  if (selfParam === 'off' || selfParam === 'half' || selfParam === 'full') config.physics.selfDamage = selfParam;
-
-const backend = detectBackend(render.app);
+  const backend = detectBackend(render.app);
   // 无 GPU（Canvas 2D 软渲染）时关闭背景模糊，保住 60fps；有 GPU 时保留完整亚克力
   if (backend === 'CANVAS 2D') document.body.classList.add('perf-lite');
   let prevRight = false;
   let hitstop = 0;
 
   const tick = (dt: number): void => {
+    if (settingsPanel.isOpen) {
+      if (keyboard.wasPressed('Escape')) settingsPanel.close();
+      keyboard.endStep();
+      return;
+    }
     if (keyboard.wasPressed('Escape')) {
       if (worldMap.isOpen) {
         worldMap.close();
@@ -485,7 +533,7 @@ const backend = detectBackend(render.app);
     effects.update(frameSeconds, world);
     net?.sync();
     floating.sync(world, camera, viewport.scale / hudScale);
-    crosshair.update(viewport.toLogical(pointer.screen), pointer.inside && !touchMode, frameSeconds);
+    crosshair.update(viewport.toLogical(pointer.screen), settings.crosshair && pointer.inside && !touchMode, frameSeconds);
     audio.update(frameSeconds, combatHeat(world, playerId));
 
     hudAccumulator += frameSeconds;
@@ -527,6 +575,8 @@ const backend = detectBackend(render.app);
   }
 
   window.__PF__ = {
+    settings,
+    settingsPanel,
     world,
     camera,
     loop,

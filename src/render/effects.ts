@@ -110,6 +110,8 @@ export class EffectLayer {
   private readonly glow: Texture;
   private readonly ring: Texture;
   private readonly streak: Texture;
+  /** 设置页的粒子密度倍率：0 = 只保留爆炸环与枪口光，1 = 默认。 */
+  private density = 1;
   private playerTrail = 0;
   private enemyTrail = 0;
   private projectileTrail = 0;
@@ -118,6 +120,10 @@ export class EffectLayer {
     this.glow = softGlowTexture();
     this.ring = ringTexture();
     this.streak = streakTexture();
+  }
+
+  setDensity(value: number): void {
+    this.density = Math.min(1.4, Math.max(0, value));
   }
 
   burst(
@@ -131,7 +137,8 @@ export class EffectLayer {
     spread = Math.PI * 2,
     angle = 0,
   ): void {
-    for (let i = 0; i < count; i += 1) {
+    const emit = Math.round(count * this.density);
+    for (let i = 0; i < emit; i += 1) {
       const a = angle + (Math.random() - 0.5) * spread;
       const sp = speed * (0.22 + Math.random() * 0.95);
       this.spawn(

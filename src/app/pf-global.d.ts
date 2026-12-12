@@ -6,6 +6,8 @@ import type { AudioBus } from '../audio/audiobus';
 import type { SaveManager } from '../save/manager';
 import type { TouchController } from '../ui/touch';
 import type { StartMenu } from '../ui/start-menu';
+import type { SettingsPanel } from '../ui/settings';
+import type { GameSettings } from './settings';
 
 declare global {
   interface Window {
@@ -22,6 +24,8 @@ declare global {
       net?: unknown;
       touch: TouchController;
       startMenu: StartMenu;
+      settings: GameSettings;
+      settingsPanel: SettingsPanel;
       camp: {
         openUpgrade(): void;
         closeUpgrade(): void;

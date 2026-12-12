@@ -1,10 +1,23 @@
-# Powerful Fire — v1.5.0（环境与机关 / 硬核物理 / 38 技能 / 16 敌人 / 局域网联机）
+# Powerful Fire — v1.6.0（游戏设置 / 环境与机关 / 硬核物理 / 38 技能 / 16 敌人 / 局域网联机）
 
 [![CI](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml)
 [![Release](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml)
 
 > 2D 俯视角火系动作 RPG，TypeScript strict + Pixi.js v8 + Vite + Tauri 2 桌面壳。
-> v1.5.0 补上 M3 环境层与 M4 机关层：**冰/泥/油地面、熔岩深浅、辐射热、油渍火线与蒸汽、可推铁箱、闸刀电路、电磁铁与电弧**。M1/M2 的物理内核见下面两节。
+> v1.6.0 补齐**全局游戏设置页**：画面/音频/操作/手感/存档五个分页，画质档、粒子密度、震动与后坐倍率、准星、伤害数字、瞄准辅助、手感档与自伤都能实时调并落盘。
+> v1.5.0 补上 M3 环境层与 M4 机关层：**冰/泥/油地面、熔岩深浅、辐射热、油渍火线与蒸汽、可推铁箱、闸刀电路、电磁铁与电弧**。M1/M2 的物理内核见后面几节。
+
+## v1.6.0 更新：游戏设置
+
+- **入口**：开始菜单/暂停菜单的「游戏设置」按钮、HUD 右侧「SET」按钮，Esc 或点遮罩关闭，关闭优先于暂停菜单（不会误退到桌面）。
+- **画面**：画质档（低配关闭面板模糊与光晕、后台按性能兜底；均衡默认；高配保留完整亚克力）、粒子密度 0–140%、屏幕震动 0–150%、镜头后坐 0–150%、伤害数字、准星、性能诊断（左下 FPS/坐标）六个开关。
+- **音频**：Master / SFX / UI / Music 四条增益 + 总静音，和 HUD 的 ♪ 面板共享同一套增益，任一处改动另一处同步。
+- **操作**：瞄准辅助三档（关 / 标准 / 强，强档锥角 ×1.6；硬核手感本身锥角更窄），并列出键位表。
+- **手感**：街机/硬核档位与自伤（关 / 半伤 / 全额）从原来的开始菜单按钮迁入设置页，仍支持 `?feel=`、`?self=` 链接参数覆盖。
+- **存档**：显示当前等级/击杀/时长/版本，一键恢复默认。设置写 `pf.settings`，与战斗存档分离，换设备需重调。
+- **持久化与兼容**：旧版只存 `pf.feel` 的客户端会自动迁移；字段缺省回落到默认值，配置损坏不会阻断启动。
+
+无头回归：设置页在 1280×720 与 390×844 视口下均完整可用；改低配后 `body.quality-low` 生效、面板模糊关闭；震动 0 → `camera.shakeScale = 0` 且不再触发镜头冲击；粒子 40% → 火花数量按比例下降；`pf.settings` 正确落盘；Esc 先关设置再关暂停菜单；HUD 的 SET/MAP/♪ 三个按钮不再互相重叠。
 
 ## v1.5.0 更新：环境与机关
 
@@ -147,6 +160,8 @@ git tag v1.2.4 && git push origin v1.2.4
 | 大招 | R（能量满时，耗 18 体力） | 大招按钮（显示充能百分比） |
 | 商店 | Tab / 走到摊位按 F 或 E | 商店按钮 / 点击「打开技能商店」 |
 | 升级台 | 走到铁砧按 F 或 E（Esc 关闭） | 点击「打开升级台」 |
+| 游戏设置 | HUD「SET」/ 开始菜单「游戏设置」（Esc 关闭） | 右侧「SET」按钮 |
+| 战略地图 | Z（点击地标传送，耗 8 成体力，冷却 12s） | 「MAP Z」按钮 |
 
 ## 本次新增
 

@@ -9,6 +9,7 @@ interface Slot {
 export class FloatingTextLayer {
   private readonly slots: Slot[] = [];
   private used = 0;
+  private enabled = true;
 
   constructor(private readonly root: HTMLElement) {}
 
@@ -16,8 +17,16 @@ export class FloatingTextLayer {
    * HUD 使用「CSS 像素 / hudScale」作为本地坐标系，而相机换算结果是逻辑坐标；
    * 两者之间需要补上 viewport.scale / hudScale，否则伤害数字会随窗口比例偏移。
    */
+  setEnabled(value: boolean): void {
+    this.enabled = value;
+  }
+
   sync(world: GameWorld, camera: Camera, hudToLogicalScale = 1): void {
     this.used = 0;
+    if (!this.enabled) {
+      for (const slot of this.slots) slot.el.style.display = 'none';
+      return;
+    }
     for (const number of world.numbers) {
       if (!number.active) continue;
       const slot = this.obtain();

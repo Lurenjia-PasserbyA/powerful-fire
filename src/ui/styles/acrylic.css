@@ -2067,7 +2067,7 @@ html, body, #app, #stage { width: 100%; height: 100%; margin: 0; }
 .start-menu__cta strong { grid-area: strong; font-size: 20px; letter-spacing: 0.04em; }
 .start-menu__cta small { grid-area: small; color: var(--text-dim); font-size: 10px; }
 
-.start-menu__secondary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.start-menu__secondary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .start-menu__secondary button {
   display: flex;
   flex-direction: column;
@@ -2158,7 +2158,7 @@ html, body, #app, #stage { width: 100%; height: 100%; margin: 0; }
   .start-menu__save em { display: none; }
   .start-menu h1 { font-size: clamp(38px, 12vw, 64px); }
   .start-menu__save { margin: 14px 0 12px; padding: 9px 10px; }
-  .start-menu__secondary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .start-menu__secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .start-menu__secondary button { padding: 9px 8px; }
   .start-menu__secondary b { font-size: 10px; }
   .start-menu__secondary small { display: none; }
@@ -2785,4 +2785,394 @@ html, body, #app, #stage { width: 100%; height: 100%; margin: 0; }
   .world-map__actions { display: grid; grid-template-columns: 1fr 1fr; }
   .world-map__actions button { width: 100%; }
   .hud-map-btn { right: 12px; top: 186px; }
+}
+
+/* ============================================================
+   游戏设置页（SETTINGS）与画质档位
+   ============================================================ */
+.hud.is-diag-off .diag { display: none; }
+
+.hud-settings-btn {
+  right: 74px;
+  letter-spacing: 0.06em;
+}
+.hud-settings-btn.is-on {
+  border-color: var(--tech-orange);
+  color: #ffd0b8;
+  background: rgba(255, 107, 53, 0.14);
+}
+
+/* 低配：关掉高斯模糊与大面积光晕，只保留平涂描边 */
+.quality-low .panel,
+.quality-low .shop__panel,
+.quality-low .start-menu__shell,
+.quality-low .settings__panel,
+.quality-low .world-map__panel,
+.quality-low .audio-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(10, 12, 16, 0.94) !important;
+}
+.quality-low .start-menu__noise,
+.quality-low .hud-hurt,
+.quality-low .boot::after { display: none !important; }
+.quality-high .stage canvas { image-render-quality: high; }
+
+/* 震动关闭时也给受击闪红降一档，避免只剩画面抖动这一种反馈 */
+.fx-no-shake .hud-hurt { opacity: 0.6; }
+
+.settings {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 6, 10, 0.62);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out-cubic);
+}
+.settings.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.settings__panel {
+  width: min(940px, 100%);
+  max-height: min(660px, 92vh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(94, 242, 255, 0.28);
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(12, 18, 26, 0.96), rgba(9, 12, 18, 0.98));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateY(10px) scale(0.99);
+  transition: transform 240ms var(--ease-out-quint);
+  overflow: hidden;
+}
+.settings.is-open .settings__panel { transform: translateY(0) scale(1); }
+
+.settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(94, 242, 255, 0.16);
+  background: rgba(94, 242, 255, 0.04);
+}
+.settings__title span {
+  font: 8px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.32em;
+  color: var(--tech-cyan);
+}
+.settings__title h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.settings__close {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out-cubic), color 140ms var(--ease-out-cubic);
+}
+.settings__close:hover { border-color: var(--tech-orange); color: #ffd0b8; }
+
+.settings__body {
+  display: grid;
+  grid-template-columns: 196px 1fr;
+  min-height: 0;
+  flex: 1;
+}
+
+.settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-right: 1px solid rgba(94, 242, 255, 0.12);
+  background: rgba(6, 9, 14, 0.5);
+}
+.settings__nav button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms var(--ease-out-cubic), color 150ms var(--ease-out-cubic);
+}
+.settings__nav button b { font-size: 12px; font-weight: 600; }
+.settings__nav button span {
+  font: 8px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.16em;
+  opacity: 0.7;
+}
+.settings__nav button:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.settings__nav button.is-active {
+  color: #d8fbff;
+  background: rgba(94, 242, 255, 0.1);
+  border-color: rgba(94, 242, 255, 0.4);
+}
+.settings__nav-note {
+  margin: auto 0 0;
+  padding: 10px;
+  font-size: 9px;
+  line-height: 1.6;
+  color: rgba(245, 239, 233, 0.34);
+}
+
+.settings__content {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+.settings__pane { display: none; }
+.settings__pane.is-active { display: block; }
+
+.settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.settings__label { display: grid; gap: 3px; }
+.settings__label b { font-size: 12.5px; font-weight: 600; }
+.settings__label span {
+  font: 8px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.16em;
+  color: rgba(94, 242, 255, 0.62);
+}
+
+.settings__note {
+  margin: 10px 0 4px;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: rgba(245, 239, 233, 0.44);
+}
+
+.settings__seg {
+  display: inline-flex;
+  border: 1px solid rgba(94, 242, 255, 0.28);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(8, 14, 20, 0.8);
+}
+.settings__seg button {
+  min-width: 62px;
+  padding: 7px 12px;
+  border: 0;
+  border-right: 1px solid rgba(94, 242, 255, 0.16);
+  background: transparent;
+  color: var(--text-dim);
+  font: 10px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 150ms var(--ease-out-cubic), color 150ms var(--ease-out-cubic);
+}
+.settings__seg button:last-child { border-right: 0; }
+.settings__seg button:hover { color: var(--text); }
+.settings__seg button.is-active {
+  color: #08121a;
+  background: var(--tech-cyan);
+  font-weight: 700;
+}
+
+.settings__slider {
+  display: grid;
+  grid-template-columns: 148px 46px;
+  align-items: center;
+  gap: 8px 10px;
+}
+.settings__slider input[type='range'] {
+  width: 148px;
+  accent-color: var(--tech-orange);
+}
+.settings__slider b {
+  font: 10px/1 'JetBrains Mono', monospace;
+  color: rgba(245, 239, 233, 0.72);
+  text-align: right;
+}
+.settings__slider em {
+  grid-column: 1 / -1;
+  font-size: 9px;
+  font-style: normal;
+  color: rgba(245, 239, 233, 0.36);
+  text-align: right;
+}
+
+.settings__toggle-wrap { display: grid; gap: 4px; justify-items: end; }
+.settings__toggle {
+  width: 46px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: background 160ms var(--ease-out-cubic), border-color 160ms var(--ease-out-cubic);
+}
+.settings__toggle i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(245, 239, 233, 0.55);
+  transition: transform 180ms var(--ease-out-back), background 160ms var(--ease-out-cubic);
+}
+.settings__toggle.is-on {
+  border-color: rgba(94, 242, 255, 0.6);
+  background: rgba(94, 242, 255, 0.22);
+}
+.settings__toggle.is-on i { transform: translateX(22px); background: #d8fbff; }
+.settings__toggle-wrap em {
+  font-size: 9px;
+  font-style: normal;
+  color: rgba(245, 239, 233, 0.36);
+}
+
+.settings__audio { display: grid; gap: 4px; margin-bottom: 6px; }
+.settings__audio-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 11px;
+  color: rgba(245, 239, 233, 0.8);
+}
+.settings__audio-row input[type='range'] { width: 100%; accent-color: var(--accent-fire); }
+.settings__audio-row b {
+  font: 10px/1 'JetBrains Mono', monospace;
+  text-align: right;
+  color: rgba(245, 239, 233, 0.62);
+}
+
+.settings__keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 22px;
+  margin-top: 12px;
+}
+.settings__keys div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+  font-size: 10.5px;
+}
+.settings__keys b { color: var(--tech-cyan); font-family: 'JetBrains Mono', monospace; }
+.settings__keys span { color: rgba(245, 239, 233, 0.5); text-align: right; }
+
+.settings__profile {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.settings__profile div {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.settings__profile span { font-size: 9px; color: rgba(245, 239, 233, 0.44); }
+.settings__profile b { font-size: 12px; }
+
+.settings__wide {
+  margin-top: 8px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 107, 53, 0.42);
+  border-radius: 6px;
+  background: rgba(255, 107, 53, 0.1);
+  color: #ffd0b8;
+  font: 11px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background 150ms var(--ease-out-cubic);
+}
+.settings__wide:hover { background: rgba(255, 107, 53, 0.2); }
+.settings__wide.is-on { border-color: rgba(230, 57, 70, 0.7); color: #ffb9be; }
+
+.settings__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-top: 1px solid rgba(94, 242, 255, 0.14);
+  font: 9px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  color: rgba(245, 239, 233, 0.4);
+}
+.settings__foot button {
+  padding: 7px 16px;
+  border: 1px solid rgba(94, 242, 255, 0.34);
+  border-radius: 6px;
+  background: rgba(94, 242, 255, 0.08);
+  color: var(--tech-cyan);
+  font: 10px/1 'JetBrains Mono', monospace;
+  cursor: pointer;
+}
+.settings__foot button:hover { background: rgba(94, 242, 255, 0.18); }
+
+@media (max-width: 760px) {
+  .settings { padding: 0; }
+  .settings__panel { width: 100vw; max-height: 100vh; height: 100vh; border: 0; border-radius: 0; }
+  .settings__body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-content: start; }
+  .settings__nav {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(94, 242, 255, 0.14);
+    padding: 8px;
+  }
+  .settings__nav button { flex: 0 0 auto; gap: 6px; padding: 8px 12px; align-items: center; }
+  .settings__nav button span { display: none; }
+  .settings__nav-note { display: none; }
+  .settings__content { padding: 12px 14px 18px; }
+  .settings__row { flex-wrap: wrap; gap: 10px; }
+  .settings__slider { grid-template-columns: 1fr 44px; }
+  .settings__slider input[type='range'] { width: 100%; }
+  .settings__slider em { text-align: left; }
+  .settings__keys { grid-template-columns: 1fr; }
+  .settings__profile { grid-template-columns: 1fr 1fr; }
+  .settings__seg button { min-width: 58px; padding: 8px 10px; }
+  .hud-settings-btn { right: 62px; top: 186px; }
+}
+
+/* HUD 右侧工具条：音频 / 设置 / 地图统一排在存档芯片下方，避免互相压住 */
+.audio-btn { top: 282px; }
+.audio-panel { top: 322px; }
+.hud-map-btn { top: 282px; right: 66px; }
+.hud-settings-btn { top: 282px; right: 120px; }
+
+.hud.is-touch .audio-btn { top: 262px; }
+.hud.is-touch .audio-panel { top: 302px; }
+.hud.is-touch .hud-map-btn { top: 262px; right: 66px; }
+.hud.is-touch .hud-settings-btn { top: 262px; right: 120px; }
+
+@media (max-width: 520px) {
+  .hud-settings-btn { right: 108px; padding: 6px 7px; }
+  .hud-map-btn { right: 60px; padding: 6px 7px; }
+  .audio-btn { top: 258px; }
 }

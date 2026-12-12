@@ -12,6 +12,9 @@ export class Camera {
   prevX: number;
   prevY: number;
   readonly zoom: number;
+  /** 设置页的震动/后坐倍率，0 表示完全关闭。 */
+  shakeScale = 1;
+  recoilScale = 1;
   private shakeAmp = 0;
   private shakeLeft = 0;
   private shakePhase = 0;
@@ -41,15 +44,18 @@ export class Camera {
 
   /** 受击/爆发时的短促镜头冲击，不改变逻辑相机坐标。 */
   kick(strength: number, duration = 0.2): void {
-    this.shakeAmp = Math.max(this.shakeAmp, strength);
+    const scaled = strength * this.shakeScale;
+    if (scaled <= 0.001) return;
+    this.shakeAmp = Math.max(this.shakeAmp, scaled);
     this.shakeLeft = Math.max(this.shakeLeft, duration);
   }
 
   /** 朝后坐方向短促偏移，比随机震屏更有“开枪”的方向感。 */
   recoil(dx: number, dy: number, strength: number, duration = 0.16): void {
     const length = Math.hypot(dx, dy);
-    if (length <= 0.001) return;
-    const scale = strength / length;
+    const strengthScaled = strength * this.recoilScale;
+    if (length <= 0.001 || strengthScaled <= 0.001) return;
+    const scale = strengthScaled / length;
     this.recoilX = dx * scale;
     this.recoilY = dy * scale;
     this.recoilLeft = Math.max(this.recoilLeft, duration);

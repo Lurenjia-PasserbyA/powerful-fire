@@ -1,3 +1,4 @@
+import { VERSION } from '../app/version';
 import { storage } from '../core/storage';
 
 import {
@@ -456,7 +457,7 @@ export function createNetPanel(host: HTMLElement, options: NetPanelOptions = {})
             players: 0,
             rooms: 0,
             capacity: 4,
-            version: '1.5.0',
+            version: VERSION,
           },
         ];
       }
