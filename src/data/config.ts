@@ -70,6 +70,16 @@ export interface GameConfig {
     flammableDecay: number;
     corrodingDecay: number;
   };
+  physics: {
+    enabled: boolean;
+    separationIterations: number;
+    maxPushPerStep: number;
+    playerMass: number;
+    enemyMassBase: number;
+    explosionImpulse: number;
+    impulseFalloff: number;
+    impulseMax: number;
+  };
   base: {
     x: number;
     y: number;

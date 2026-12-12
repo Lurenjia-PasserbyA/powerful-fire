@@ -2,6 +2,8 @@ import { angleBetween, clampToBounds } from '../../core/math';
 import type { GameWorld } from '../world';
 import { applyDamage } from './damage';
 import { circleDamage, nearestEnemy, playerSnapshot } from '../../skills/helpers';
+import { applyRadialImpulse } from '../../physics/bodies';
+import { segmentCircleHit } from '../../physics/sweep';
 import type { Projectile } from '../runtime';
 
 /** 投射物：飞行、追踪、回旋、分裂、连锁与命中结算。 */
@@ -39,13 +41,28 @@ export function projectileSystem(world: GameWorld, dt: number): void {
       continue;
     }
 
+    const hits: Array<{ id: number; t: number }> = [];
     for (const id of world.enemies.keys()) {
       if (p.hitIds.includes(id)) continue;
       const t = world.transforms.get(id);
       const movement = world.movements.get(id);
       if (!t || !movement) continue;
-      if (Math.hypot(t.x - p.x, t.y - p.y) > p.radius + movement.radius) continue;
+      const hitT = segmentCircleHit(
+        p.prevX,
+        p.prevY,
+        p.x,
+        p.y,
+        t.x,
+        t.y,
+        p.radius + movement.radius,
+      );
+      if (hitT === null) continue;
+      hits.push({ id, t: hitT });
+    }
+    hits.sort((a, b) => a.t - b.t);
 
+    for (const hit of hits) {
+      const id = hit.id;
       p.hitIds.push(id);
       const dealt = applyDamage(world, id, p.damage, {
         ownerId: p.ownerId ?? null,
@@ -132,6 +149,7 @@ function explode(
     knockback,
     kind: 'explosion',
   });
+  applyRadialImpulse(world, x, y, radius);
 }
 
 function ownerPoint(world: GameWorld, ownerId: number | null | undefined): { x: number; y: number } | null {

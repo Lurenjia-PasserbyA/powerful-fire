@@ -1,4 +1,14 @@
 {
+  "physics": {
+    "enabled": true,
+    "separationIterations": 2,
+    "maxPushPerStep": 7,
+    "playerMass": 6,
+    "enemyMassBase": 1,
+    "explosionImpulse": 520,
+    "impulseFalloff": 0.55,
+    "impulseMax": 780
+  },
   "viewport": {
     "logicalWidth": 1280,
     "logicalHeight": 720,

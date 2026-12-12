@@ -25,6 +25,17 @@
 - **发布说明**：`docs/RELEASE-v1.1.0.md`（内容清单、验收记录、已知限制），历史版本见 `docs/RELEASE-v1.0.1.md`。
 - **应用包**：桌面壳改用 **Tauri 2**（系统 WebView，不再内置 Chromium 与 Node），Linux 直接产出 `.deb` / `.AppImage`，安装包 5MB 量级；Capacitor Android 工程产出 debug APK。
 
+## 物理（v1.2.5 起）
+
+战斗里第一次有了真正的碰撞：怪物不再叠成一坨，高速弹不会再整帧穿过目标，爆炸会把敌人推开。
+
+- **圆体分离**：`src/physics/bodies.ts` 用 96px 空间哈希找邻居，按质量反比做位置修正；玩家质量 6，轻甲小怪会被顶开，Boss 基本不动。只改位置不改速度，所以原有手感与击退曲线不变。
+- **扫掠命中**：`src/physics/sweep.ts` 用线段与圆求交替代逐帧点检测，1400px/s 的弹在最小目标上也不漏判，命中按首次接触时间排序。
+- **径向冲量**：爆炸在伤害之外按 `1 - d/r` 衰减施加冲量，越近推得越远，冲量走既有击退通道自然衰减。
+- **开关与参数**：`src/data/config.json` 的 `physics` 段可整体关掉（`enabled: false` 回到 v1.2.4 行为），质量、推力、最大单步修正都在这里调。
+
+无头校验（24 个敌人叠在同一点跑 240 步）：最大重叠 0px、重叠对数 0，玩家在人群里被推开 50px 而不是被压住；扫掠测试 40px/80px 一帧位移均命中，偏移 6px 正确判定为未命中。
+
 ## 正式服务器与联机
 
 - `server/` 提供静态托管、`/health`、`/api/network`、`/api/config`、`/api/rooms`、`/api/servers`、`/api/stats` 与 `/ws` 房间协议 v2；房间码 2–8 位、容量 1+3、64KB 限包、240 msg/s 限流、20s 心跳、房主断线 10s 宽限、客机 45s 重连令牌、空房 15min 回收。含 Dockerfile / compose / systemd / Nginx TLS 文档。

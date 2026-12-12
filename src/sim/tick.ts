@@ -5,6 +5,7 @@ import { biomeSystem } from './systems/biomes';
 import { castingSystem } from './systems/casting';
 import { enemySystem } from './systems/enemies';
 import { facingSystem, movementSystem } from './systems/movement';
+import { physicsSystem } from './systems/physics';
 import { pickupSystem } from './systems/pickups';
 import { playerSystem } from './systems/player';
 import { projectileSystem } from './systems/projectiles';
@@ -24,6 +25,7 @@ export function tickWorld(world: GameWorld, dt: number): void {
   playerSystem(world, dt);
   enemySystem(world, dt);
   movementSystem(world, dt);
+  physicsSystem(world);
   projectileSystem(world, dt);
   areaSystem(world, dt);
   statusSystem(world, dt);
