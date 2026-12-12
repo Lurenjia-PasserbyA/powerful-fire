@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Powerful Fire 桌面默认权限：仅核心窗口与事件能力",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

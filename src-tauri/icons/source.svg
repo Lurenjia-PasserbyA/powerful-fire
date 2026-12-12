@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0A0E"/>
+      <stop offset="55%" stop-color="#111A2A"/>
+      <stop offset="100%" stop-color="#0A1420"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#FFB43C"/>
+      <stop offset="45%" stop-color="#FF8A20"/>
+      <stop offset="100%" stop-color="#F4491C"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#22A3EE"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" rx="200" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="352" fill="none" stroke="url(#ring)" stroke-width="18"
+          stroke-linecap="round" stroke-dasharray="900 205" stroke-dashoffset="102" filter="url(#glow)"/>
+
+  <g filter="url(#glow)">
+    <path d="M512 156
+             C 586 268, 700 344, 700 522
+             C 700 662, 610 762, 512 762
+             C 414 762, 324 662, 324 522
+             C 324 402, 396 322, 452 242
+             C 448 332, 480 386, 512 412
+             C 540 332, 528 232, 512 156 Z" fill="url(#flame)"/>
+    <path d="M512 470
+             C 552 520, 566 560, 566 606
+             C 566 660, 542 700, 512 700
+             C 482 700, 458 660, 458 606
+             C 458 560, 472 520, 512 470 Z" fill="#0B0A0E" opacity="0.9"/>
+  </g>
+</svg>

@@ -456,7 +456,7 @@ export function createNetPanel(host: HTMLElement, options: NetPanelOptions = {})
             players: 0,
             rooms: 0,
             capacity: 4,
-            version: '1.2.3',
+            version: '1.2.4',
           },
         ];
       }

@@ -20,7 +20,7 @@
 - **扁平科技风 UI**：深蓝黑底、青色数据边、直角切角面板、扫描线、等宽数据标签；触屏闪避/大招改为右下横排，避开小地图；38 卡商店在短屏横屏改为单行筛选 + 四列密集网格。
 - **手感强化**：受击/大招/首领转阶段加入镜头冲击，受击与首领转阶段加入 55–110ms 命中停顿；移动起步/转向改为 24/s 指数加速，闪避保持瞬时。
 - **发布说明**：`docs/RELEASE-v1.1.0.md`（内容清单、验收记录、已知限制），历史版本见 `docs/RELEASE-v1.0.1.md`。
-- **应用包**：Electron 桌面壳内置随机端口 HTTP 托管 `dist/`，产出 Windows x64、Linux x64、macOS x64/arm64 zip；Capacitor Android 工程产出 debug APK。
+- **应用包**：桌面壳改用 **Tauri 2**（系统 WebView，不再内置 Chromium 与 Node），Linux 直接产出 `.deb` / `.AppImage`，安装包 5MB 量级；Capacitor Android 工程产出 debug APK。
 
 ## 正式服务器与联机
 
@@ -39,7 +39,8 @@ pnpm build          # tsc --noEmit + vite build
 pnpm preview        # 预览生产构建
 pnpm server         # 正式服务器：静态托管 dist + 房间 API + WS（默认 8787）
 pnpm test:server    # node --test 服务端房间测试
-pnpm pack:desktop   # Windows/Linux/macOS zip → dist-app/
+pnpm desktop        # Tauri 开发窗口（自动起 vite）
+pnpm desktop:build  # 桌面安装包 → src-tauri/target/release/bundle/
 pnpm android:sync   # 同步 dist 到 Capacitor Android
 pnpm android:apk    # Gradle assembleDebug → android/app/build/outputs/apk/debug/
 ```
@@ -50,7 +51,7 @@ pnpm android:apk    # Gradle assembleDebug → android/app/build/outputs/apk/deb
 
 ### 打包环境
 
-- 桌面：`pnpm build && pnpm pack:desktop`，产物在 `dist-app/`（Windows/Linux `.zip`，macOS `.app` 的 `.zip`）。macOS 包未做 Apple 公证，首次运行按 `desktop/README.txt` 处理隔离属性。
+- 桌面：`pnpm build && pnpm desktop:build`，产物在 `src-tauri/target/release/bundle/`（Linux：`deb/Powerful Fire_1.2.4_amd64.deb`、`appimage/*.AppImage`；Windows 需在 Windows 上构建出 `.msi`，macOS 需在 macOS 上构建出 `.dmg`）。跨平台构建与签名要求见 `docs/DESKTOP-TAURI.md`。
 - Android：需要 **JDK 21**、Android SDK Platform 36、Build-Tools 36.0.0，设置 `ANDROID_HOME` 并在 `android/local.properties` 写 `sdk.dir`；`pnpm build && pnpm android:sync && pnpm android:apk`。
 - 服务端：`pnpm server`；容器部署见 `docs/SERVER.md`。
 
