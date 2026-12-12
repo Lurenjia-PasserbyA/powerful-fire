@@ -40,7 +40,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       <header class="start-menu__head">
         <div class="start-menu__brand">
           <span class="start-menu__glyph">PF</span>
-          <span><b>POWERFUL FIRE</b><small>EMBER PROTOCOL / v1.4.0</small></span>
+          <span><b>POWERFUL FIRE</b><small>EMBER PROTOCOL / v1.5.0</small></span>
         </div>
         <div class="start-menu__net" id="menu-net-status"><i></i><span>探测本地服务…</span></div>
       </header>
@@ -128,11 +128,27 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
           <div><b>切换技能</b><span>滚轮 / 1–3 · 底部槽位</span></div>
           <div><b>商店 / 升级</b><span>Tab / 走到摊位按 F · 商店按钮</span></div>
           <div><b>暂停</b><span>Esc 打开本菜单</span></div>
+          <div><b>闸刀 / 机关</b><span>走到基地东侧试验场，靠近闸刀按 E</span></div>
+        </div>
+        <div class="start-menu__codex">
+          <span>物理图鉴 / PHYSICS CODEX</span>
+          <ul>
+            <li><b>动量</b>松键后按有限减速度滑行：arcade 约 39px、hardcore 约 76px</li>
+            <li><b>质量</b>分离与冲量按质量反比分配，余烬虫 0.6、灰烬领主 12</li>
+            <li><b>硬度 × 穿透</b>伤害倍率 = 穿透力 ÷ (穿透力 + 硬度)，最低 35%</li>
+            <li><b>贯穿衰减</b>单发最多 3 个目标，逐个 ×0.62 伤害、×0.86 速度</li>
+            <li><b>跳弹</b>入射偏离法线 &gt; 60° 时反射，伤害 60%，可打到施法者</li>
+            <li><b>摩擦</b>冰 0.08、水 0.45、泥 0.6、石 1.0，冰面滑行更远</li>
+            <li><b>热</b>熔岩浅层 5 DPS、深层 18 DPS；靠近熔岩 300px 内有辐射热</li>
+            <li><b>燃烧</b>油渍 120px/s 蔓延，遇水产生蒸汽；冰面受热融成水</li>
+            <li><b>电路</b>串联断一路全断，并联任一合闸即通电；超载全场跳闸 3 秒</li>
+            <li><b>焦耳热</b>电弧伤害随时间爬升，湿地面导电半径翻倍</li>
+          </ul>
         </div>
       </section>
 
       <footer class="start-menu__foot">
-        <span>LOCAL BUILD // <b id="menu-build">1.4.0</b></span>
+        <span>LOCAL BUILD // <b id="menu-build">1.5.0</b></span>
         <span id="menu-foot-hint">选择行动开始</span>
       </footer>
     </div>
@@ -258,7 +274,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
       const data = (await response.json()) as { ok?: boolean; version?: string };
       if (!data.ok) throw new Error('offline');
       const status = host.querySelector<HTMLElement>('#menu-net-status');
-      if (status) status.innerHTML = `<i class="is-online"></i><span>LOCAL SERVER ONLINE · v${data.version ?? '1.4.0'}</span>`;
+      if (status) status.innerHTML = `<i class="is-online"></i><span>LOCAL SERVER ONLINE · v${data.version ?? '1.5.0'}</span>`;
       const foot = host.querySelector<HTMLElement>('#menu-foot-hint');
       if (foot) foot.textContent = '局域网服务已就绪';
     })

@@ -8,6 +8,7 @@ import type { EntityId } from '../../types';
 import { pushNumber } from './damage';
 import { sendNotice } from './notice';
 import { consumeDodge, controlInput } from '../player-input';
+import { frictionOf, gripOf, materialAt } from '../terrain';
 
 /**
  * 玩家控制：本地与远端玩家共用同一套移动/闪避/体力/基地回复逻辑。
@@ -77,15 +78,19 @@ function updatePlayer(world: GameWorld, id: EntityId, dt: number): void {
       player.stamina = Math.max(0, player.stamina - staminaCfg.sprintDrainPerSecond * dt);
       player.staminaDelay = staminaCfg.regenDelay;
     }
-    const speed = movement.speed * (sprinting ? staminaCfg.sprintMultiplier : 1);
+    const material = materialAt(world.terrain, transform.x, transform.y);
+    const speed = movement.speed * (sprinting ? staminaCfg.sprintMultiplier : 1) * gripOf(material);
+    const friction = frictionOf(material);
     const phys = cfg.physics;
     if (hasInput) {
-      // 加速度是有限值：转向与起步有短促过渡，闪避仍然瞬时。
-      velocity.x = approach(velocity.x, input.move.x * speed, phys.accel * dt);
-      velocity.y = approach(velocity.y, input.move.y * speed, phys.accel * dt);
+      // 加速度是有限值：转向与起步有短促过渡，闪避仍然瞬时；冰面抓地更差。
+      const accel = phys.accel * Math.max(0.18, friction);
+      velocity.x = approach(velocity.x, input.move.x * speed, accel * dt);
+      velocity.y = approach(velocity.y, input.move.y * speed, accel * dt);
     } else {
       // 动量继承：松键后按有限减速度滑行，arcade 约 40px、hardcore 约 75px。
-      const brake = phys.feel === 'hardcore' ? phys.brakeHardcore : phys.brakeArcade;
+      const base = phys.feel === 'hardcore' ? phys.brakeHardcore : phys.brakeArcade;
+      const brake = base * friction;
       velocity.x = approach(velocity.x, 0, brake * dt);
       velocity.y = approach(velocity.y, 0, brake * dt);
     }

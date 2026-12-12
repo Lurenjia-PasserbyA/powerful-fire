@@ -25,7 +25,11 @@
     "aimAssistArcade": 0.34,
     "aimAssistHardcore": 0.175,
     "lavaImpactSpeed": 320,
-    "lavaImpactDamage": 0.15
+    "lavaImpactDamage": 0.15,
+    "circuitBudget": 1,
+    "kineticThreshold": 280,
+    "radiationRange": 300,
+    "radiationDps": 6
   },
   "viewport": {
     "logicalWidth": 1280,

@@ -99,6 +99,11 @@ export interface GameConfig {
     aimAssistHardcore: number;
     lavaImpactSpeed: number;
     lavaImpactDamage: number;
+    /** 同时可通电的电路支路数，超过即过载跳闸。 */
+    circuitBudget: number;
+    kineticThreshold: number;
+    radiationRange: number;
+    radiationDps: number;
   };
   base: {
     x: number;

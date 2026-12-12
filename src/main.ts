@@ -15,10 +15,12 @@ import { EffectLayer, enemyFxColor } from './render/effects';
 import { createGround } from './render/ground';
 import { applyCamera, createRenderApp, detectBackend } from './render/pixi-app';
 import { WorldRenderer } from './render/renderer';
+import { PropsView, TerrainView } from './render/terrain-view';
 import { spawnPlayer } from './sim/spawn';
 import { applyInput } from './sim/systems/input';
 import { tickWorld } from './sim/tick';
 import { createGameWorld, type GameWorld } from './sim/world';
+import { toggleLever } from './sim/props';
 import { facilityAt, isInBase, type Facility } from './sim/base';
 import { setupAudio } from './app/audio-setup';
 import { collectMounts } from './app/mounts';
@@ -83,6 +85,8 @@ async function bootstrap(): Promise<void> {
   const crosshair = createCrosshair();
   render.layers.screen.addChild(crosshair.container);
   const worldRenderer = new WorldRenderer(render.layers);
+  const terrainView = new TerrainView(render.layers);
+  const propsView = new PropsView(render.layers);
   const floating = new FloatingTextLayer(fxRoot);
   const effects = new EffectLayer(render.layers.vfx);
 
@@ -381,6 +385,7 @@ const backend = detectBackend(render.app);
     if (playerTransform && (keyboard.wasPressed('KeyF') || keyboard.wasPressed('KeyE'))) {
       if (facility === 'shop') shop.open();
       else if (facility === 'upgrade') camp.openUpgrade();
+      else if (!document.querySelector('.start-menu.is-open')) toggleLever(world, playerId);
     }
 
     pointer = mouse.read();
@@ -475,6 +480,8 @@ const backend = detectBackend(render.app);
     applyCamera(render.layers, viewport, camera.renderPosition(alpha), camera.zoom);
     baseView.sync(world.elapsed);
     worldRenderer.sync(world, alpha);
+    terrainView.sync(world, frameSeconds);
+    propsView.sync(world, frameSeconds);
     effects.update(frameSeconds, world);
     net?.sync();
     floating.sync(world, camera, viewport.scale / hudScale);

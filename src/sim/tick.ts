@@ -11,6 +11,8 @@ import { playerSystem } from './systems/player';
 import { projectileSystem } from './systems/projectiles';
 import { spawnerSystem } from './systems/spawner';
 import { statusSystem } from './systems/status';
+import { terrainSystem } from './terrain';
+import { kineticContacts, propSystem, resolvePropContacts } from './props';
 
 /**
  * 单个逻辑步（固定 60Hz）的系统编排。所有顺序在此固定，保证可复现。
@@ -26,10 +28,14 @@ export function tickWorld(world: GameWorld, dt: number): void {
   enemySystem(world, dt);
   movementSystem(world, dt);
   physicsSystem(world);
+  resolvePropContacts(world, dt);
+  kineticContacts(world, dt);
   projectileSystem(world, dt);
   areaSystem(world, dt);
   statusSystem(world, dt);
   biomeSystem(world, dt);
+  terrainSystem(world, dt);
+  propSystem(world, dt);
   pickupSystem(world, dt);
   spawnerSystem(world, dt);
   world.timers.update(dt);

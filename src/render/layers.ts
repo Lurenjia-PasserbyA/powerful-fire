@@ -9,6 +9,7 @@ export interface RenderLayers {
   world: Container;
   ground: Container;
   base: Container;
+  props: Container;
   actors: Container;
   enemies: Container;
   projectiles: Container;
@@ -26,6 +27,8 @@ export function createLayers(): RenderLayers {
   world.label = 'world';
   const ground = new Container();
   ground.label = 'ground';
+  const props = new Container();
+  props.label = 'props';
   const actors = new Container();
   actors.label = 'actors';
   const base = new Container();
@@ -42,11 +45,11 @@ export function createLayers(): RenderLayers {
   vfx.label = 'vfx';
 
   actors.addChild(enemies);
-  world.addChild(ground, base, groundFx, orbs, actors, projectiles, vfx);
+  world.addChild(ground, base, props, groundFx, orbs, actors, projectiles, vfx);
 
   const screen = new Container();
   screen.label = 'screen';
 
   root.addChild(world, screen);
-  return { root, world, ground, base, actors, enemies, projectiles, groundFx, orbs, vfx, screen };
+  return { root, world, ground, base, props, actors, enemies, projectiles, groundFx, orbs, vfx, screen };
 }

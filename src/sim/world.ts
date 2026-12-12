@@ -7,6 +7,8 @@ import { config, type GameConfig } from '../data/config';
 import { biomeDef, type BiomeId } from '../data/biomes';
 import type { SkillDef } from '../skills/registry';
 import type { EntityId, Vec2 } from '../types';
+import { createTerrain, type TerrainState } from './terrain';
+import { createProps, createCircuits, type Prop, type CircuitState } from './props';
 import type {
   Aim,
   Enemy,
@@ -109,6 +111,15 @@ export interface GameWorld {
   remoteInputs: Map<EntityId, RemoteInput>;
   /** 当前同步执行技能的施法者，供投射物/区域记录归属；技能结束后恢复。 */
   activeOwner: EntityId | null;
+  /** 地面材质与热/火/蒸汽状态（M3）。 */
+  readonly terrain: TerrainState;
+  /** 机关：掩体、铁箱、闸刀、电磁铁、电极（M4）。 */
+  readonly props: Prop[];
+  readonly circuits: Map<string, CircuitState>;
+  /** 已触发过的物理机制，用于首次一句话提示与图鉴解锁。 */
+  readonly physicsSeen: Set<string>;
+  /** 动能撞击的每个目标冷却。 */
+  readonly contactCooldowns: Map<string, number>;
 }
 
 function makeProjectile(): Projectile {
@@ -265,5 +276,10 @@ export function createGameWorld(options: {
     playerIds: [],
     remoteInputs: new Map(),
     activeOwner: null,
+    terrain: createTerrain(seed, cfg.world.width, cfg.world.height),
+    props: createProps(),
+    circuits: createCircuits(),
+    physicsSeen: new Set<string>(),
+    contactCooldowns: new Map<string, number>(),
   };
 }

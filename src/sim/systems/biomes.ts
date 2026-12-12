@@ -1,5 +1,6 @@
 import { biomeAtSafe, biomeDef, hazardAt } from '../../data/biomes';
 import { damagePlayer } from './damage';
+import { lavaDepthAt } from '../terrain';
 import type { GameWorld } from '../world';
 
 /**
@@ -18,10 +19,22 @@ export function biomeSystem(world: GameWorld, dt: number): void {
     const biome = biomeAtSafe(transform);
     player.biome = biome;
     const hazard = hazardAt(transform, biome);
-    player.envSlow = hazard?.kind === 'fog' || hazard?.kind === 'crystal' ? hazard.slow ?? 1 : 1;
+    player.envSlow =
+      hazard?.kind === 'fog' || hazard?.kind === 'crystal'
+        ? hazard.slow ?? 1
+        : hazard?.kind === 'lava'
+          ? 0.65
+          : 1;
     player.envImpactCooldown = Math.max(0, (player.envImpactCooldown ?? 0) - dt);
     if (applyHazardDamage && (hazard?.kind === 'lava' || hazard?.kind === 'crystal') && hazard.dps) {
-      damagePlayer(world, hazard.dps * 0.5, id);
+      if (hazard.kind === 'lava') {
+        // 熔岩分浅/深：外层 5 DPS，内层 18 DPS。
+        const distance = Math.hypot(transform.x - hazard.x, transform.y - hazard.y);
+        const deep = lavaDepthAt(hazard, distance) === 'deep';
+        damagePlayer(world, (deep ? 18 : 5) * 0.5, id);
+      } else {
+        damagePlayer(world, hazard.dps * 0.5, id);
+      }
     }
     // 环境致死：被冲量高速推进熔岩时额外结算一次撞击伤害（15% 最大生命）。
     if (hazard?.kind === 'lava') {

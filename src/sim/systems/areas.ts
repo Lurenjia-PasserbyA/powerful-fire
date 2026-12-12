@@ -1,5 +1,6 @@
 import type { Area } from '../runtime';
 import type { GameWorld } from '../world';
+import { igniteAt } from '../terrain';
 import { applyDamage, applyKnockback } from './damage';
 import { circleDamage, playerSnapshot } from '../../skills/helpers';
 import { damagePlayer } from './damage';
@@ -36,6 +37,7 @@ export function areaSystem(world: GameWorld, dt: number): void {
 }
 
 function activate(world: GameWorld, area: Area): void {
+  if (area.ignite > 0) igniteAt(world, area.x, area.y, Math.max(area.radius, 60));
   if (area.kind === 'meteor' || area.kind === 'pillar') {
     if (area.hostile) {
       hostileCircle(world, area);
