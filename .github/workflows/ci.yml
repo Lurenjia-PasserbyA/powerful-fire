@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, 'release/**', 'feature/**', 'physics']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  web:
+    name: 类型检查 / 构建 / 服务端测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 类型检查
+        run: pnpm typecheck
+
+      - name: 生产构建
+        run: pnpm build
+
+      - name: 服务端房间测试
+        run: node --test server/test/*.test.mjs
+
+      - name: 单文件版构建
+        run: |
+          npx vite build --config vite.single.config.ts
+          node scripts/build-inline.mjs
+
+      - name: 归档 dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist/
+          retention-days: 7
+
+      - name: 归档单文件版
+        uses: actions/upload-artifact@v4
+        with:
+          name: single-html
+          path: PowerfulFire-iframe.html
+          retention-days: 7
+
+  tauri-check:
+    name: Rust 编译检查（Tauri 配置可用性）
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装 Tauri 系统依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: 安装依赖并构建前端
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: cargo check
+        run: cargo check --manifest-path src-tauri/Cargo.toml --locked
