@@ -25,7 +25,7 @@
 - **发布说明**：`docs/RELEASE-v1.1.0.md`（内容清单、验收记录、已知限制），历史版本见 `docs/RELEASE-v1.0.1.md`。
 - **应用包**：桌面壳改用 **Tauri 2**（系统 WebView，不再内置 Chromium 与 Node），Linux 直接产出 `.deb` / `.AppImage`，安装包 5MB 量级；Capacitor Android 工程产出 debug APK。
 
-## 物理（v1.2.5 起）
+## 物理（v1.3.0 起）
 
 战斗里第一次有了真正的碰撞：怪物不再叠成一坨，高速弹不会再整帧穿过目标，爆炸会把敌人推开。
 
