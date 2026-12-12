@@ -75,7 +75,7 @@ pnpm android:apk    # Gradle assembleDebug → android/app/build/outputs/apk/deb
 | 桌面 windows-x64 | `PowerfulFire-<ver>-windows-x64.msi`、`-setup.exe` |
 | 桌面 macos-universal | `PowerfulFire-<ver>-macos-universal.dmg`（arm64 + x64 通用） |
 | Android APK | `PowerfulFire-<ver>-android-debug.apk`（JDK 21 + SDK 36） |
-| 单文件 HTML | `PowerfulFire-<ver>-iframe.html` |
+| 单文件 HTML | `PowerfulFire-<ver>.html` |
 
 打 tag 时 `publish` 任务会把五份产物汇总成一个 GitHub Release（自动生成更新说明）；手动触发只跑构建、不发布，用来验证流水线。
 

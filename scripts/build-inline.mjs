@@ -15,17 +15,18 @@ const inline = `<!doctype html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Powerful Fire — iframe 单文件版</title>
+<title>Powerful Fire — 单文件版</title>
 <style>${css.replace(/<\/style/gi, '<\\/style')}</style>
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08070c}#app{width:100%;height:100%}</style>
 </head>
 <body>
 ${html
+  .replace(/<title>[\s\S]*?<\/title>/i, '')
   .replace(/<link[^>]+href="[^"]+\.css"[^>]*>/i, '')
   .replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/i, '')
   .replace('</body>', `<script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script>
 </body>`)}
 </html>`;
 
-writeFileSync(new URL('PowerfulFire-iframe.html', root), inline);
+writeFileSync(new URL('PowerfulFire.html', root), inline);
 console.log(`[inline] html bytes ${Buffer.byteLength(inline)}`);

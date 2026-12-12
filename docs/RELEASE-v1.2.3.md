@@ -36,6 +36,6 @@ v1.2.3 集中修复局域网/服务器联机：主机仍是唯一模拟端，但
 | macOS x64 | `PowerfulFire-1.2.3-macos-x64.zip` |
 | macOS arm64 | `PowerfulFire-1.2.3-macos-arm64.zip` |
 | Android | `PowerfulFire-1.2.3-android-debug.apk` |
-| 单文件浏览器版 | `PowerfulFire-1.2.3-iframe.html` |
+| 单文件浏览器版 | `PowerfulFire-1.2.3.html` |
 
 SHA256 见 `SHA256SUMS-1.2.3.txt`。

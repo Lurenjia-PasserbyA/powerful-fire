@@ -57,7 +57,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: single-html
-          path: PowerfulFire-iframe.html
+          path: PowerfulFire.html
           retention-days: 7
 
   tauri-check:
