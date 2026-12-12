@@ -1,5 +1,8 @@
 # Powerful Fire — v1.2.0（池化粒子 / 方向后坐力 / 命中反馈 / 38 技能 / 16 敌人）
 
+[![CI](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml)
+[![Release](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml)
+
 > 2D 俯视角火系动作 RPG，TypeScript strict + Pixi.js v8 + Vite。
 > v1.2.0 在 v1.1.0 基础上补齐表现层：**池化粒子与爆炸/冲击波、枪口闪光、命中火花、移动/弹道拖尾、方向性相机后坐力、准星扩散、击杀/受击 hitstop**；保留 38 技能、16 敌人、9000×7000 五群系、开始菜单与双通道联机。
 
@@ -54,6 +57,35 @@ pnpm android:apk    # Gradle assembleDebug → android/app/build/outputs/apk/deb
 - 桌面：`pnpm build && pnpm desktop:build`，产物在 `src-tauri/target/release/bundle/`（Linux：`deb/Powerful Fire_1.2.4_amd64.deb`、`appimage/*.AppImage`；Windows 需在 Windows 上构建出 `.msi`，macOS 需在 macOS 上构建出 `.dmg`）。跨平台构建与签名要求见 `docs/DESKTOP-TAURI.md`。
 - Android：需要 **JDK 21**、Android SDK Platform 36、Build-Tools 36.0.0，设置 `ANDROID_HOME` 并在 `android/local.properties` 写 `sdk.dir`；`pnpm build && pnpm android:sync && pnpm android:apk`。
 - 服务端：`pnpm server`；容器部署见 `docs/SERVER.md`。
+
+## CI / CD
+
+流水线在 `.github/workflows/`，用 GitHub 托管 runner，不需要自备机器。
+
+**CI（`ci.yml`，push 与 PR 触发）**
+
+- `web`：`pnpm install --frozen-lockfile` → 类型检查 → 生产构建 → 服务端房间测试 → 单文件版构建，产物上传为 `web-dist` 与 `single-html`。
+- `tauri-check`：装 webkit2gtk 依赖后跑 `cargo check --locked`，保证桌面壳配置与 Cargo.lock 不会在合并前悄悄坏掉。
+
+**Release（`release.yml`，打 `v*` tag 或手动触发）**
+
+| 任务 | 产物 |
+| --- | --- |
+| 桌面 linux-x64 | `PowerfulFire-<ver>-linux-x64.deb`、`.AppImage` |
+| 桌面 windows-x64 | `PowerfulFire-<ver>-windows-x64.msi`、`-setup.exe` |
+| 桌面 macos-universal | `PowerfulFire-<ver>-macos-universal.dmg`（arm64 + x64 通用） |
+| Android APK | `PowerfulFire-<ver>-android-debug.apk`（JDK 21 + SDK 36） |
+| 单文件 HTML | `PowerfulFire-<ver>-iframe.html` |
+
+打 tag 时 `publish` 任务会把五份产物汇总成一个 GitHub Release（自动生成更新说明）；手动触发只跑构建、不发布，用来验证流水线。
+
+发布正式版：
+
+```bash
+git tag v1.2.4 && git push origin v1.2.4
+```
+
+当前产物均为未签名版本：Windows 会弹 SmartScreen，macOS 首次打开需在隐私设置里放行。要签名就在 `release.yml` 里补签名证书相关的 secrets（Windows 用 `TAURI_SIGNING_PRIVATE_KEY`，macOS 用 Apple Developer ID + 公证）。
 
 ## 操作
 
