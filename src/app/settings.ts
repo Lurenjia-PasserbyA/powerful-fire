@@ -1,4 +1,5 @@
 import { config } from '../shared/data/config';
+import type { ShakeSensitivity } from '../shared/input/shake';
 import { storage } from '../core/storage';
 
 export type Quality = 'low' | 'medium' | 'high';
@@ -6,6 +7,7 @@ export type Backend = 'auto' | 'webgpu' | 'webgl' | 'canvas';
 export type AimAssist = 'off' | 'normal' | 'strong';
 export type Feel = 'arcade' | 'hardcore';
 export type SelfDamage = 'off' | 'half' | 'full';
+export type { ShakeSensitivity } from '../shared/input/shake';
 
 export interface GameSettings {
   /** 画质档：低配关模糊与光晕，高配保留完整亚克力。 */
@@ -35,6 +37,10 @@ export interface GameSettings {
   hudScale: number;
   /** 切到后台时自动暂停（单机）。 */
   autoPause: boolean;
+  /** 触屏晃动闪避：检测到明显晃动时自动触发一次闪避。 */
+  shakeDodge: boolean;
+  /** 晃动判定灵敏度；越高越容易触发，也越容易误触。 */
+  shakeSensitivity: ShakeSensitivity;
 }
 
 const KEY = 'pf.settings';
@@ -57,6 +63,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   renderHz: 0,
   hudScale: 1,
   autoPause: true,
+  shakeDodge: true,
+  shakeSensitivity: 'mid',
 };
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
@@ -99,6 +107,8 @@ export function loadSettings(): GameSettings {
     renderHz: clamp(raw.renderHz, 0, 240, DEFAULT_SETTINGS.renderHz),
     hudScale: clamp(raw.hudScale, 0.8, 1.4, DEFAULT_SETTINGS.hudScale),
     autoPause: typeof raw.autoPause === 'boolean' ? raw.autoPause : DEFAULT_SETTINGS.autoPause,
+    shakeDodge: typeof raw.shakeDodge === 'boolean' ? raw.shakeDodge : DEFAULT_SETTINGS.shakeDodge,
+    shakeSensitivity: pick(raw.shakeSensitivity, ['low', 'mid', 'high'] as const, DEFAULT_SETTINGS.shakeSensitivity),
   };
 }
 

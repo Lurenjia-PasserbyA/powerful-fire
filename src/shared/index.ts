@@ -12,3 +12,5 @@ export { buildRegistry } from './skills/registry';
 export { config } from './data/config';
 export type { GameConfig } from './data/config';
 export type { EntityId, Vec2 } from './types';
+export { ShakeDetector, SHAKE_THRESHOLD, SHAKE_COOLDOWN_MS } from './input/shake';
+export type { ShakeSensitivity } from './input/shake';

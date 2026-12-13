@@ -151,6 +151,13 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
               { value: 'strong', label: '强' },
             ]))}
             <p class="settings__note">辅助只在目标与指向夹角很小时吸附；强档锥角 ×1.6，硬核手感本身更窄。</p>
+            ${row('晃动闪避', 'SHAKE DODGE', toggle('shakeDodge', '触屏下快速晃动设备触发闪避，等同右下角闪避键'))}
+            ${row('晃动灵敏度', 'SHAKE SENSITIVITY', seg('shakeSensitivity', [
+              { value: 'low', label: '低' },
+              { value: 'mid', label: '中' },
+              { value: 'high', label: '高' },
+            ]))}
+            <p class="settings__note">高灵敏度容易误触；iOS 首次使用需在弹窗里允许「运动与方向」访问，桌面端无陀螺仪时不生效。</p>
             <div class="settings__keys">
               <div><b>WASD</b><span>移动（方向键同样可用）</span></div>
               <div><b>左键 / 右键</b><span>开火 / 闪避</span></div>

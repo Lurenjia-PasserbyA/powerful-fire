@@ -2774,6 +2774,8 @@ html, body, #app, #stage { width: 100%; height: 100%; margin: 0; }
   color: var(--tech-cyan);
   font: 8px/1 'JetBrains Mono', monospace;
   letter-spacing: 0.08em;
+  /* .hud 整体 pointer-events:none，工具按钮必须自己接管点击，否则会被下层触屏瞄准区吃掉 */
+  pointer-events: auto;
   cursor: pointer;
 }
 .hud-map-btn:hover { border-color: var(--tech-cyan); background: rgba(94, 242, 255, 0.12); }
@@ -3170,6 +3172,14 @@ html, body, #app, #stage { width: 100%; height: 100%; margin: 0; }
 .hud.is-touch .audio-panel { top: 302px; }
 .hud.is-touch .hud-map-btn { top: 262px; right: 66px; }
 .hud.is-touch .hud-settings-btn { top: 262px; right: 120px; }
+/* 触屏上工具按钮放大到 44px 指压面积，并抬到指尖更容易够到的位置 */
+.hud.is-touch .hud-map-btn {
+  min-width: 46px;
+  min-height: 40px;
+  font-size: 9px;
+  background: rgba(8, 15, 23, 0.86);
+}
+.hud.is-touch .hud-map-btn:active { border-color: var(--accent-fire); color: #ffd0b8; }
 
 @media (max-width: 520px) {
   .hud-settings-btn { right: 108px; padding: 6px 7px; }

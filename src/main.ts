@@ -34,6 +34,7 @@ import { createCampUi } from './ui/camp';
 import { createHud } from './ui/hud';
 import { createShop } from './ui/shop';
 import { createTouch } from './ui/touch';
+import { createShakeDodge, type ShakeDodge } from './input/shake';
 import { createStartMenu } from './ui/start-menu';
 import { createSettingsPanel } from './ui/settings';
 import { applySettings, loadSettings, renderBootOptions, saveSettings, type GameSettings } from './app/settings';
@@ -107,6 +108,7 @@ async function bootstrap(): Promise<void> {
 
   /** 把设置写进各运行时模块：镜头、粒子、准星、伤害数字、HUD 诊断。 */
   let appliedHudScale = settings.hudScale;
+  let shakeDodge: ShakeDodge | null = null;
   const syncSettings = (): void => {
     applySettings(settings);
     camera.shakeScale = settings.shake;
@@ -114,6 +116,8 @@ async function bootstrap(): Promise<void> {
     effects.setDensity(settings.particles);
     floating.setEnabled(settings.damageNumbers);
     hudRoot.classList.toggle('is-diag-off', !settings.diag);
+    shakeDodge?.setEnabled(settings.shakeDodge);
+    shakeDodge?.setSensitivity(settings.shakeSensitivity);
     // HUD 缩放要走一遍布局回调，重算 hudRoot 的尺寸与 transform；其余设置不必重排。
     if (settings.hudScale !== appliedHudScale) {
       appliedHudScale = settings.hudScale;
@@ -351,6 +355,27 @@ async function bootstrap(): Promise<void> {
   });
   touch.setActive(touchMode);
   hud.setTouchMode(touchMode);
+
+  // 触屏晃动闪避：devicemotion 交给纯判定器，只在真正模拟时把一次闪避塞进触屏输入队列
+  shakeDodge = createShakeDodge({
+    sensitivity: settings.shakeSensitivity,
+    onShake: () => {
+      if (!touchMode || menuOpen || settingsPanel.isOpen || shop.isOpen() || worldMap.isOpen) return;
+      touch.state.dodgePressed = true;
+      navigator.vibrate?.(10);
+    },
+  });
+  shakeDodge.setEnabled(settings.shakeDodge);
+  if (touchMode && settings.shakeDodge) {
+    // iOS 13+ 只允许在用户手势里申请运动权限；首次触摸任意位置时申请一次
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        void shakeDodge?.requestPermission();
+      },
+      { once: true },
+    );
+  }
 
   /** 触屏自动瞄准：取最近的可攻击敌人，用于自动开火。 */
   function nearestEnemyWorld(): Vec2 | null {
