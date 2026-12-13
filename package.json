@@ -1,9 +1,9 @@
 {
   "name": "powerful-fire",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
-  "description": "Powerful Fire v1.6.0 — 2D top-down fire action RPG with authoritative LAN co-op, 38 skills, 16 enemies, 5 biomes, pooled particle FX, directional recoil and flat-tech UI.",
+  "description": "Powerful Fire v1.7.0 — 2D top-down fire action RPG with authoritative LAN co-op, 38 skills, 16 enemies, 5 biomes, pooled particle FX, directional recoil and flat-tech UI.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

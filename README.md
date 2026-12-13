@@ -1,11 +1,27 @@
-# Powerful Fire — v1.6.0（游戏设置 / 环境与机关 / 硬核物理 / 38 技能 / 16 敌人 / 局域网联机）
+# Powerful Fire — v1.7.0（渲染后端 / 游戏设置 / 环境与机关 / 硬核物理 / 38 技能 / 16 敌人 / 局域网联机）
 
 [![CI](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml)
 [![Release](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml)
 
 > 2D 俯视角火系动作 RPG，TypeScript strict + Pixi.js v8 + Vite + Tauri 2 桌面壳。
+> v1.7.0 把设置页推进到引擎层：**渲染后端可选（自动/WebGPU/WebGL/Canvas）、分辨率倍率、抗锯齿、渲染限帧、HUD 缩放、全屏、切后台自动暂停**。
 > v1.6.0 补齐**全局游戏设置页**：画面/音频/操作/手感/存档五个分页，画质档、粒子密度、震动与后坐倍率、准星、伤害数字、瞄准辅助、手感档与自伤都能实时调并落盘。
 > v1.5.0 补上 M3 环境层与 M4 机关层：**冰/泥/油地面、熔岩深浅、辐射热、油渍火线与蒸汽、可推铁箱、闸刀电路、电磁铁与电弧**。M1/M2 的物理内核见后面几节。
+
+## v1.7.0 更新：渲染与引擎设置
+
+新增「渲染」分页，改动分两类：只能在建渲染器时决定的参数改完提示重载，运行期的参数即时生效。
+
+- **渲染后端**：自动（WebGPU → WebGL → Canvas 依次回落）/ WebGPU / WebGL / Canvas。指定档不可用时继续向后回落并在控制台留警告，设置页顶部显示当前实际后端。
+- **分辨率倍率**：自动（设备像素比，上限 2）/ 0.75× / 1× / 1.5×，直接决定内部渲染分辨率；0.75× 适合高分屏弱 GPU。
+- **抗锯齿**：开/关，关闭后边缘更硬，低端 GPU 可提速。
+- **渲染帧率上限**：不限 / 30 / 60 / 120。只限制绘制，逻辑仍按 60Hz 固定步长推进，判定与手感不变；跳帧的时间会累计到下一次绘制，粒子不会变慢动作。
+- **HUD 缩放**：0.8–1.4，和原有的视口自适应相乘（手机上仍会自动放大到可读）。
+- **全屏**：浏览器/桌面壳内切换全屏。
+- **切后台自动暂停**：单机切走窗口自动开暂停菜单，联机不触发。
+- 后端、分辨率、抗锯齿三项改完会在面板顶部出现「重载生效」条，点一下重载。
+
+无头回归：`?backend=webgl` 在无 GPU 环境正确回落到 Canvas 不崩；`pixelRatio=0.75` 后画布内部 960×540、CSS 仍 1280×720；渲染限帧 30 实测 2 秒渲染 60 次（60fps 屏），60 档 120 次，不限 121 次；HUD 缩放 1.3 → `transform: scale(1.3)`；设置页在 1280×720 与 390×844 下均无滚动溢出。
 
 ## v1.6.0 更新：游戏设置
 

@@ -36,7 +36,7 @@ import { createShop } from './ui/shop';
 import { createTouch } from './ui/touch';
 import { createStartMenu } from './ui/start-menu';
 import { createSettingsPanel } from './ui/settings';
-import { applySettings, loadSettings, saveSettings, type GameSettings } from './app/settings';
+import { applySettings, loadSettings, renderBootOptions, saveSettings, type GameSettings } from './app/settings';
 import { VERSION } from './app/version';
 import { createWorldMap } from './ui/world-map';
 import { checkTeleport, commitTeleport } from './sim/teleport';
@@ -55,6 +55,8 @@ async function bootstrap(): Promise<void> {
   if (bootFeel === 'arcade' || bootFeel === 'hardcore') settings.feel = bootFeel;
   const bootSelf = params.get('self');
   if (bootSelf === 'off' || bootSelf === 'half' || bootSelf === 'full') settings.selfDamage = bootSelf;
+  const bootBackend = params.get('backend');
+  if (bootBackend === 'auto' || bootBackend === 'webgpu' || bootBackend === 'webgl' || bootBackend === 'canvas') settings.backend = bootBackend;
   applySettings(settings);
 
   const hud = createHud(hudRoot);
@@ -63,13 +65,14 @@ async function bootstrap(): Promise<void> {
   let hudScale = 1;
   const render = await createRenderApp(stage, config, (viewport) => {
     // HUD 独立于世界视口缩放：手机上保持可读字号，桌面端限制最大倍率避免过大。
-    hudScale = Math.min(1.18, Math.max(0.95, viewport.scale));
+    const baseHud = Math.min(1.18, Math.max(0.95, viewport.scale));
+    hudScale = Math.min(1.6, Math.max(0.7, baseHud * settings.hudScale));
     hudRoot.style.left = '0px';
     hudRoot.style.top = '0px';
     hudRoot.style.width = `${viewport.cssWidth / hudScale}px`;
     hudRoot.style.height = `${viewport.cssHeight / hudScale}px`;
     hudRoot.style.transform = `scale(${hudScale})`;
-  });
+  }, renderBootOptions(settings));
   const canvas = render.app.canvas;
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('渲染器未提供 canvas');
 
@@ -93,6 +96,7 @@ async function bootstrap(): Promise<void> {
   const baseView = new BaseView(config);
   render.layers.base.addChild(baseView.root);
 
+  const backend = detectBackend(render.app);
   const crosshair = createCrosshair();
   render.layers.screen.addChild(crosshair.container);
   const worldRenderer = new WorldRenderer(render.layers);
@@ -102,6 +106,7 @@ async function bootstrap(): Promise<void> {
   const effects = new EffectLayer(render.layers.vfx);
 
   /** 把设置写进各运行时模块：镜头、粒子、准星、伤害数字、HUD 诊断。 */
+  let appliedHudScale = settings.hudScale;
   const syncSettings = (): void => {
     applySettings(settings);
     camera.shakeScale = settings.shake;
@@ -109,6 +114,11 @@ async function bootstrap(): Promise<void> {
     effects.setDensity(settings.particles);
     floating.setEnabled(settings.damageNumbers);
     hudRoot.classList.toggle('is-diag-off', !settings.diag);
+    // HUD 缩放要走一遍布局回调，重算 hudRoot 的尺寸与 transform；其余设置不必重排。
+    if (settings.hudScale !== appliedHudScale) {
+      appliedHudScale = settings.hudScale;
+      render.resize();
+    }
   };
   syncSettings();
 
@@ -299,6 +309,7 @@ async function bootstrap(): Promise<void> {
     settings,
     audio,
     version: VERSION,
+    backend,
     saveInfo: loadedSave
       ? { level: loadedSave.player.level, kills: loadedSave.stats.kills, playtimeSec: loadedSave.stats.playtimeSec }
       : null,
@@ -306,8 +317,18 @@ async function bootstrap(): Promise<void> {
       Object.assign(settings, patch);
       saveSettings(settings);
       syncSettings();
+      loop?.setRenderHz(settings.renderHz);
     },
     onAudio: (volumes, muted) => saveStore.setSettings(volumes, muted),
+    onReload: () => window.location.reload(),
+    onFullscreen: () => {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+        return false;
+      }
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      return true;
+    },
   });
   settingsButton.addEventListener('click', () => {
     audio.playUi('uiClick');
@@ -378,7 +399,6 @@ async function bootstrap(): Promise<void> {
     return best ?? aim;
   }
 
-  const backend = detectBackend(render.app);
   // 无 GPU（Canvas 2D 软渲染）时关闭背景模糊，保住 60fps；有 GPU 时保留完整亚克力
   if (backend === 'CANVAS 2D') document.body.classList.add('perf-lite');
   let prevRight = false;
@@ -564,8 +584,17 @@ async function bootstrap(): Promise<void> {
     stepHz: config.loop.stepHz,
     maxSubSteps: config.loop.maxSubSteps,
     maxFrameSeconds: config.loop.maxFrameSeconds,
+    renderHz: settings.renderHz,
     onTick: tick,
     onRender: renderFrame,
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    if (!settings.autoPause || net?.active) return;
+    if (menuOpen || shop.isOpen() || camp.isUpgradeOpen() || worldMap.isOpen || settingsPanel.isOpen) return;
+    menuOpen = true;
+    startMenu.show(true);
   });
 
   hud.reveal();

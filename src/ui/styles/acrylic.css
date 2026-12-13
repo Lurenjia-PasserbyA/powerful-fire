@@ -3176,3 +3176,35 @@ html, body, #app, #stage { width: 100%; height: 100%; margin: 0; }
   .hud-map-btn { right: 60px; padding: 6px 7px; }
   .audio-btn { top: 258px; }
 }
+
+/* 设置页：仅重载生效的提示条与后端读数 */
+.settings__restart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 18px;
+  background: rgba(255, 107, 53, 0.12);
+  border-bottom: 1px solid rgba(255, 107, 53, 0.32);
+  font-size: 10.5px;
+  color: #ffd0b8;
+}
+.settings__restart[hidden] { display: none !important; }
+.settings__restart button {
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 107, 53, 0.55);
+  border-radius: 5px;
+  background: rgba(255, 107, 53, 0.16);
+  color: #ffd0b8;
+  font: 10px/1 'JetBrains Mono', monospace;
+  cursor: pointer;
+}
+.settings__restart button:hover { background: rgba(255, 107, 53, 0.28); }
+
+/* 渲染分页比画面分页多两行说明，稍微压紧，720p 下不用滚动 */
+.settings__pane[data-pane='render'] .settings__row { padding: 8px 0; }
+.settings__pane[data-pane='render'] .settings__note { margin: 6px 0 2px; font-size: 9.8px; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .settings__restart { padding: 8px 14px; font-size: 10px; }
+}

@@ -2,6 +2,7 @@ import { config } from '../data/config';
 import { storage } from '../core/storage';
 
 export type Quality = 'low' | 'medium' | 'high';
+export type Backend = 'auto' | 'webgpu' | 'webgl' | 'canvas';
 export type AimAssist = 'off' | 'normal' | 'strong';
 export type Feel = 'arcade' | 'hardcore';
 export type SelfDamage = 'off' | 'half' | 'full';
@@ -22,6 +23,18 @@ export interface GameSettings {
   aimAssist: AimAssist;
   feel: Feel;
   selfDamage: SelfDamage;
+  /** 渲染后端：自动优先 WebGPU，失败回落 WebGL；改动需重载。 */
+  backend: Backend;
+  /** 内部渲染分辨率倍率，0 = 跟随设备像素比（上限 2）；改动需重载。 */
+  pixelRatio: number;
+  /** 多重采样抗锯齿；改动需重载。 */
+  antialias: boolean;
+  /** 渲染帧率上限，0 = 跟随显示器刷新率。 */
+  renderHz: number;
+  /** HUD 界面缩放倍率。 */
+  hudScale: number;
+  /** 切到后台时自动暂停（单机）。 */
+  autoPause: boolean;
 }
 
 const KEY = 'pf.settings';
@@ -38,6 +51,12 @@ export const DEFAULT_SETTINGS: GameSettings = {
   aimAssist: 'normal',
   feel: 'arcade',
   selfDamage: 'off',
+  backend: 'auto',
+  pixelRatio: 0,
+  antialias: true,
+  renderHz: 0,
+  hudScale: 1,
+  autoPause: true,
 };
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
@@ -74,6 +93,12 @@ export function loadSettings(): GameSettings {
     aimAssist: pick(raw.aimAssist, ['off', 'normal', 'strong'] as const, DEFAULT_SETTINGS.aimAssist),
     feel: pick(raw.feel ?? legacyFeel, ['arcade', 'hardcore'] as const, DEFAULT_SETTINGS.feel),
     selfDamage: pick(raw.selfDamage, ['off', 'half', 'full'] as const, DEFAULT_SETTINGS.selfDamage),
+    backend: pick(raw.backend, ['auto', 'webgpu', 'webgl', 'canvas'] as const, DEFAULT_SETTINGS.backend),
+    pixelRatio: clamp(raw.pixelRatio, 0, 2, DEFAULT_SETTINGS.pixelRatio),
+    antialias: typeof raw.antialias === 'boolean' ? raw.antialias : DEFAULT_SETTINGS.antialias,
+    renderHz: clamp(raw.renderHz, 0, 240, DEFAULT_SETTINGS.renderHz),
+    hudScale: clamp(raw.hudScale, 0.8, 1.4, DEFAULT_SETTINGS.hudScale),
+    autoPause: typeof raw.autoPause === 'boolean' ? raw.autoPause : DEFAULT_SETTINGS.autoPause,
   };
 }
 
@@ -94,4 +119,18 @@ export function applySettings(settings: GameSettings): void {
   body.classList.toggle('quality-low', settings.quality === 'low');
   body.classList.toggle('quality-high', settings.quality === 'high');
   body.classList.toggle('fx-no-shake', settings.shake <= 0.001);
+}
+
+/** 渲染器初始化参数：后端、分辨率与抗锯齿都只能在建渲染器时决定，改完要重载。 */
+export function renderBootOptions(settings: GameSettings): {
+  preference: 'auto' | 'webgpu' | 'webgl' | 'canvas';
+  antialias: boolean;
+  resolution: number;
+} {
+  const dpr = window.devicePixelRatio || 1;
+  return {
+    preference: settings.backend,
+    antialias: settings.antialias,
+    resolution: settings.pixelRatio > 0 ? settings.pixelRatio : Math.min(dpr, 2),
+  };
 }

@@ -4,6 +4,14 @@ import { palette } from '../data/palette';
 import { createLayers, type RenderLayers } from './layers';
 import { Viewport } from './viewport';
 
+export interface RenderBootOptions {
+  /** auto：WebGPU → WebGL → Canvas 依次回落；指定档失败时继续向后回落。 */
+  preference: 'auto' | 'webgpu' | 'webgl' | 'canvas';
+  antialias: boolean;
+  /** 内部渲染分辨率倍率。 */
+  resolution: number;
+}
+
 export interface RenderApp {
   app: Application;
   viewport: Viewport;
@@ -22,24 +30,44 @@ export async function createRenderApp(
   host: HTMLElement,
   cfg: GameConfig,
   onLayout?: (viewport: Viewport) => void,
+  boot?: RenderBootOptions,
 ): Promise<RenderApp> {
-  const app = new Application();
+  let app = new Application();
 
   const baseOptions = {
     width: Math.max(1, host.clientWidth),
     height: Math.max(1, host.clientHeight),
     backgroundColor: palette.background,
-    antialias: true,
+    antialias: boot?.antialias ?? true,
     autoDensity: true,
-    resolution: Math.min(window.devicePixelRatio || 1, 2),
+    resolution: Math.max(0.5, boot?.resolution ?? Math.min(window.devicePixelRatio || 1, 2)),
     hello: false,
   };
+  const preference = boot?.preference ?? 'auto';
+  const chain: Array<'webgpu' | 'webgl' | 'canvas'> =
+    preference === 'auto' ? ['webgpu', 'webgl', 'canvas']
+    : preference === 'webgpu' ? ['webgpu', 'webgl', 'canvas']
+    : preference === 'webgl' ? ['webgl', 'canvas']
+    : ['canvas'];
 
-  try {
-    await app.init({ ...baseOptions, preference: 'webgpu' });
-  } catch {
-    await app.init({ ...baseOptions, preference: 'webgl' });
+  let ready = false;
+  for (const pref of chain) {
+    try {
+      await app.init({ ...baseOptions, preference: pref });
+      ready = true;
+      break;
+    } catch (error) {
+      console.warn(`[powerful-fire] ${pref} 初始化失败，尝试下一个后端`, error);
+      // 失败的 Application 可能只完成了一半初始化，换一个干净实例再试。
+      try {
+        app.destroy({ removeView: true }, { children: true });
+      } catch {
+        /* 忽略销毁异常 */
+      }
+      app = new Application();
+    }
   }
+  if (!ready) throw new Error('没有可用的渲染后端（WebGPU / WebGL / Canvas 均初始化失败）');
 
   app.ticker.stop();
   const canvas = app.canvas;

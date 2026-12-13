@@ -5,6 +5,8 @@ export interface LoopOptions {
   maxSubSteps: number;
   /** 单帧最大时间片（秒），超出部分丢弃。 */
   maxFrameSeconds: number;
+  /** 渲染帧率上限（Hz），0 或省略表示跟随显示器刷新率。 */
+  renderHz?: number;
   onTick: (dt: number) => void;
   onRender: (alpha: number, frameSeconds: number) => void;
 }
@@ -32,10 +34,13 @@ export class GameLoop {
   private lastTime = 0;
   private rafId = 0;
   private stats: LoopStats = { fps: 0, frameMs: 0, tickMs: 0, renderMs: 0, stepsLastFrame: 0 };
+  private renderHz: number;
+  private lastRenderAt = 0;
 
   constructor(options: LoopOptions) {
     this.options = options;
     this.step = 1 / options.stepHz;
+    this.renderHz = options.renderHz ?? 0;
   }
 
   get isRunning(): boolean {
@@ -48,6 +53,12 @@ export class GameLoop {
 
   get fixedStep(): number {
     return this.step;
+  }
+
+  /** 运行期修改渲染帧率上限：0 = 跟随刷新率。 */
+  setRenderHz(hz: number): void {
+    this.renderHz = Math.max(0, hz);
+    this.lastRenderAt = 0;
   }
 
   start(): void {
@@ -87,9 +98,22 @@ export class GameLoop {
 
     const tickMs = performance.now() - tickStart;
     const alpha = this.accumulator / this.step;
+    // 渲染限帧：逻辑仍按 stepHz 推进，只跳过部分绘制。用「距上次渲染的时间」判断，
+    // 并留 10% 提前量，避免 60Hz 屏在 30 上限下因帧抖动掉到 20fps。
+    let rendered = true;
+    let renderSeconds = Math.min(rawSeconds, 0.1);
+    if (this.renderHz > 0) {
+      const interval = 1 / this.renderHz;
+      const sinceLast = this.lastRenderAt === 0 ? interval : (now - this.lastRenderAt) / 1000;
+      if (sinceLast + 1e-4 < interval * 0.9) rendered = false;
+      else renderSeconds = Math.min(sinceLast, 0.1);
+    }
     const renderStart = performance.now();
-    this.options.onRender(alpha, rawSeconds);
-    const renderMs = performance.now() - renderStart;
+    if (rendered) {
+      this.lastRenderAt = now;
+      this.options.onRender(alpha, renderSeconds);
+    }
+    const renderMs = rendered ? performance.now() - renderStart : 0;
 
     const instantFps = rawSeconds > 0 ? 1 / rawSeconds : 0;
     const smooth = this.stats.fps === 0 ? 1 : 0.15;

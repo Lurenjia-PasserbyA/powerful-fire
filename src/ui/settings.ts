@@ -12,9 +12,15 @@ export interface SettingsPanelOptions {
   settings: GameSettings;
   audio: AudioBus;
   version: string;
+  /** 当前实际生效的渲染后端（WEBGPU / WEBGL / CANVAS 2D）。 */
+  backend: string;
   saveInfo: { level: number; kills: number; playtimeSec: number } | null;
   onChange(patch: Partial<GameSettings>): void;
   onAudio(volumes: { master: number; sfx: number; ui: number; music: number }, muted: boolean): void;
+  /** 渲染器参数改动后重载页面。 */
+  onReload(): void;
+  /** 切换全屏，返回切换后的状态。 */
+  onFullscreen(): boolean;
 }
 
 export interface SettingsPanel {
@@ -26,6 +32,7 @@ export interface SettingsPanel {
 
 const TABS: Array<{ id: string; label: string; en: string }> = [
   { id: 'graphics', label: '画面', en: 'GRAPHICS' },
+  { id: 'render', label: '渲染', en: 'RENDER' },
   { id: 'audio', label: '音频', en: 'AUDIO' },
   { id: 'controls', label: '操作', en: 'CONTROLS' },
   { id: 'feel', label: '手感', en: 'PHYSICS' },
@@ -72,6 +79,10 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
         </div>
         <button type="button" class="settings__close" data-close aria-label="关闭设置">×</button>
       </header>
+      <div class="settings__restart" data-role="restart" hidden>
+        <span>渲染器参数已修改，重载后生效</span>
+        <button type="button" data-role="reload">立即重载</button>
+      </div>
       <div class="settings__body">
         <nav class="settings__nav">
           ${TABS.map((tab, index) => `<button type="button" data-tab="${tab.id}"${index === 0 ? ' class="is-active"' : ''}><b>${tab.label}</b><span>${tab.en}</span></button>`).join('')}
@@ -91,6 +102,37 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
             ${row('伤害数字', 'DAMAGE NUMBERS', toggle('damageNumbers', '关闭后只留血条变化'))}
             ${row('准星', 'CROSSHAIR', toggle('crosshair', '触屏模式始终隐藏系统准星'))}
             ${row('性能诊断', 'DIAGNOSTICS', toggle('diag', '左下角 FPS / 坐标 / 实体数'))}
+          </section>
+
+          <section class="settings__pane" data-pane="render">
+            ${row('渲染后端', `ACTIVE · ${options.backend}`, seg('backend', [
+              { value: 'auto', label: '自动' },
+              { value: 'webgpu', label: 'WebGPU' },
+              { value: 'webgl', label: 'WebGL' },
+              { value: 'canvas', label: 'Canvas' },
+            ]))}
+            <p class="settings__note">自动档按 WebGPU → WebGL → Canvas 依次回落；指定档失败也会继续回落，并在控制台留警告。Canvas 是 CPU 软渲染，最慢但兼容性最好。</p>
+            ${row('分辨率倍率', 'RESOLUTION', seg('pixelRatio', [
+              { value: '0', label: '自动' },
+              { value: '0.75', label: '0.75×' },
+              { value: '1', label: '1×' },
+              { value: '1.5', label: '1.5×' },
+            ]))}
+            <p class="settings__note">决定内部渲染分辨率。自动 = 设备像素比（上限 2）；0.75× 适合高分屏弱 GPU，会略糊但明显省性能。</p>
+            ${row('抗锯齿', 'ANTIALIAS', toggle('antialias', '关闭后边缘更硬，低端 GPU 可提速'))}
+            ${row('渲染帧率上限', 'FRAME CAP', seg('renderHz', [
+              { value: '0', label: '不限' },
+              { value: '30', label: '30' },
+              { value: '60', label: '60' },
+              { value: '120', label: '120' },
+            ]))}
+            <p class="settings__note">只限制绘制，逻辑仍按 60Hz 固定步长推进，手感和判定不受影响；限帧后画面报告里的 FPS 仍是显示器刷新率。</p>
+            ${row('HUD 缩放', 'HUD SCALE', slider('hudScale', 0.8, 1.4, 0.05, '0.85–1.25 之间最稳，4K 屏可调大'))}
+            <div class="settings__row">
+              <div class="settings__label"><b>显示模式</b><span>DISPLAY</span></div>
+              <button type="button" class="settings__wide" data-role="fullscreen">进入全屏</button>
+            </div>
+            ${row('切后台自动暂停', 'AUTO PAUSE', toggle('autoPause', '单机切走窗口时自动开暂停菜单；联机不生效'))}
           </section>
 
           <section class="settings__pane" data-pane="audio">
@@ -172,6 +214,20 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
 
   let open = false;
 
+  /** 这些键只能在建渲染器时生效，改完提示重载。 */
+  const RESTART_KEYS = new Set(['backend', 'pixelRatio', 'antialias']);
+  const NUMERIC_KEYS = new Set(['pixelRatio', 'renderHz']);
+  const restartBar = root.querySelector<HTMLElement>('[data-role="restart"]');
+  let restartPending = false;
+
+  const markRestart = (key: string): void => {
+    if (!RESTART_KEYS.has(key)) return;
+    restartPending = true;
+    if (restartBar) restartBar.hidden = false;
+  };
+
+  root.querySelector('[data-role="reload"]')?.addEventListener('click', () => options.onReload());
+
   const paintSegs = (): void => {
     for (const group of root.querySelectorAll<HTMLElement>('[data-seg]')) {
       const key = group.dataset.seg as keyof GameSettings;
@@ -183,7 +239,7 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
 
   const paintSliders = (): void => {
     for (const input of root.querySelectorAll<HTMLInputElement>('[data-slider]')) {
-      const key = input.dataset.slider as 'shake' | 'recoil' | 'particles';
+      const key = input.dataset.slider as 'shake' | 'recoil' | 'particles' | 'hudScale';
       input.value = String(settings[key]);
       const out = root.querySelector<HTMLElement>(`[data-out="${key}"]`);
       if (out) out.textContent = `${Math.round(settings[key] * 100)}%`;
@@ -192,7 +248,7 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
 
   const paintToggles = (): void => {
     for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-toggle]')) {
-      const key = btn.dataset.toggle as 'damageNumbers' | 'crosshair' | 'diag';
+      const key = btn.dataset.toggle as 'damageNumbers' | 'crosshair' | 'diag' | 'antialias' | 'autoPause';
       const on = Boolean(settings[key]);
       btn.setAttribute('aria-checked', String(on));
       btn.classList.toggle('is-on', on);
@@ -244,16 +300,19 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
       const key = group.dataset.seg as keyof GameSettings;
       const value = target.dataset.value;
       if (!value) return;
-      Object.assign(settings, { [key]: value });
+      const coerced = NUMERIC_KEYS.has(key) ? Number(value) : value;
+      const changed = String(settings[key]) !== String(coerced);
+      Object.assign(settings, { [key]: coerced });
       paintSegs();
-      options.onChange({ [key]: value } as Partial<GameSettings>);
+      if (changed) markRestart(key);
+      options.onChange({ [key]: coerced } as Partial<GameSettings>);
       audio.playUi('uiClick');
     });
   }
 
   for (const input of root.querySelectorAll<HTMLInputElement>('[data-slider]')) {
     input.addEventListener('input', () => {
-      const key = input.dataset.slider as 'shake' | 'recoil' | 'particles';
+      const key = input.dataset.slider as 'shake' | 'recoil' | 'particles' | 'hudScale';
       settings[key] = Number(input.value);
       const out = root.querySelector<HTMLElement>(`[data-out="${key}"]`);
       if (out) out.textContent = `${Math.round(settings[key] * 100)}%`;
@@ -263,7 +322,7 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
 
   for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-toggle]')) {
     btn.addEventListener('click', () => {
-      const key = btn.dataset.toggle as 'damageNumbers' | 'crosshair' | 'diag';
+      const key = btn.dataset.toggle as 'damageNumbers' | 'crosshair' | 'diag' | 'antialias' | 'autoPause';
       settings[key] = !settings[key];
       paintToggles();
       options.onChange({ [key]: settings[key] });
@@ -290,9 +349,22 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
   root.querySelector('[data-role="reset"]')?.addEventListener('click', () => {
     Object.assign(settings, DEFAULT_SETTINGS);
     paintAll();
+    markRestart('backend');
     options.onChange({ ...DEFAULT_SETTINGS });
     audio.playUi('uiClick');
   });
+
+  const fullscreenBtn = root.querySelector<HTMLButtonElement>('[data-role="fullscreen"]');
+  const paintFullscreen = (): void => {
+    if (fullscreenBtn) fullscreenBtn.textContent = document.fullscreenElement ? '退出全屏' : '进入全屏';
+  };
+  fullscreenBtn?.addEventListener('click', () => {
+    options.onFullscreen();
+    paintFullscreen();
+    audio.playUi('uiClick');
+  });
+  document.addEventListener('fullscreenchange', paintFullscreen);
+  paintFullscreen();
 
   const close = (): void => {
     open = false;
@@ -320,6 +392,7 @@ export function createSettingsPanel(host: HTMLElement, options: SettingsPanelOpt
     open(tab = 'graphics'): void {
       open = true;
       paintAll();
+      if (restartBar) restartBar.hidden = !restartPending;
       setTab(tab);
       root.classList.add('is-open');
       root.setAttribute('aria-hidden', 'false');
