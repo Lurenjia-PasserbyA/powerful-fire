@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
-import { palette } from '../data/palette';
-import type { Area, AreaKind } from '../sim/runtime';
-import type { GameWorld } from '../sim/world';
+import { palette } from '../shared/data/palette';
+import type { Area, AreaKind } from '../shared/sim/runtime';
+import type { GameWorld } from '../shared/sim/world';
 
 interface Slot {
   g: Graphics;

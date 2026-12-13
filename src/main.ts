@@ -1,8 +1,8 @@
 import './ui/styles/acrylic.css';
 import { GameLoop } from './core/loop';
-import { config } from './data/config';
+import { config } from './shared/data/config';
 import { storage } from './core/storage';
-import { buildRegistry } from './skills/registry';
+import { buildRegistry } from './shared/skills/registry';
 import { AimResolver } from './input/aim-resolver';
 import { Keyboard } from './input/keyboard';
 import { Mouse, type PointerSnapshot } from './input/mouse';
@@ -16,12 +16,12 @@ import { createGround } from './render/ground';
 import { applyCamera, createRenderApp, detectBackend } from './render/pixi-app';
 import { WorldRenderer } from './render/renderer';
 import { PropsView, TerrainView } from './render/terrain-view';
-import { spawnPlayer } from './sim/spawn';
-import { applyInput } from './sim/systems/input';
-import { tickWorld } from './sim/tick';
-import { createGameWorld, type GameWorld } from './sim/world';
-import { toggleLever } from './sim/props';
-import { facilityAt, isInBase, type Facility } from './sim/base';
+import { spawnPlayer } from './shared/sim/spawn';
+import { applyInput } from './shared/sim/systems/input';
+import { tickWorld } from './shared/sim/tick';
+import { createGameWorld, type GameWorld } from './shared/sim/world';
+import { toggleLever } from './shared/sim/props';
+import { facilityAt, isInBase, type Facility } from './shared/sim/base';
 import { setupAudio } from './app/audio-setup';
 import { collectMounts } from './app/mounts';
 import { setupSave } from './app/save-setup';
@@ -39,8 +39,8 @@ import { createSettingsPanel } from './ui/settings';
 import { applySettings, loadSettings, renderBootOptions, saveSettings, type GameSettings } from './app/settings';
 import { VERSION } from './app/version';
 import { createWorldMap } from './ui/world-map';
-import { checkTeleport, commitTeleport } from './sim/teleport';
-import type { Vec2 } from './types';
+import { checkTeleport, commitTeleport } from './shared/sim/teleport';
+import type { Vec2 } from './shared/types.ts';
 
 
 async function bootstrap(): Promise<void> {

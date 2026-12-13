@@ -1,9 +1,9 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import type { Rng } from '../core/rng';
-import type { GameConfig } from '../data/config';
-import { palette } from '../data/palette';
-import { BIOMES, LANDMARKS, ZONES, hazardsOf, type Landmark } from '../data/biomes';
-import type { Vec2 } from '../types';
+import type { Rng } from '../shared/core/rng';
+import type { GameConfig } from '../shared/data/config';
+import { palette } from '../shared/data/palette';
+import { BIOMES, LANDMARKS, ZONES, hazardsOf, type Landmark } from '../shared/data/biomes';
+import type { Vec2 } from '../shared/types.ts';
 
 export interface GroundOptions {
   config: GameConfig;

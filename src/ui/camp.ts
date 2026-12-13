@@ -1,4 +1,4 @@
-import { facilityLabel, type Facility } from '../sim/base';
+import { facilityLabel, type Facility } from '../shared/sim/base';
 import {
   applyUpgrade,
   upgradeCost,
@@ -8,8 +8,8 @@ import {
   upgradeLevel,
   upgradeMaxLevel,
   type UpgradeKind,
-} from '../sim/upgrades';
-import type { GameWorld } from '../sim/world';
+} from '../shared/sim/upgrades';
+import type { GameWorld } from '../shared/sim/world';
 
 export interface CampUi {
   readonly panelRoot: HTMLElement;

@@ -1,9 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
-import { lerp, lerpAngle } from '../core/math';
-import { palette } from '../data/palette';
-import type { GameWorld } from '../sim/world';
-import type { EntityId } from '../types';
-import { enemyData } from '../data/enemies';
+import { lerp, lerpAngle } from '../shared/core/math';
+import { palette } from '../shared/data/palette';
+import type { GameWorld } from '../shared/sim/world';
+import type { EntityId } from '../shared/types.ts';
+import { enemyData } from '../shared/data/enemies';
 
 interface EnemyView {
   root: Container;

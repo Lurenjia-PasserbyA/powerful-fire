@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 import type { RenderLayers } from './layers';
-import { TERRAIN_CELL } from '../sim/terrain';
+import { TERRAIN_CELL } from '../shared/sim/terrain';
 
 /**
  * 地面材质与火/蒸汽的渲染。静态材质只在 version 变化时重建，

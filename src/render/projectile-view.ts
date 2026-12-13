@@ -1,8 +1,8 @@
 import { Graphics } from 'pixi.js';
-import { lerp } from '../core/math';
-import { palette } from '../data/palette';
-import type { GameWorld } from '../sim/world';
-import type { Projectile, ProjectileKind } from '../sim/runtime';
+import { lerp } from '../shared/core/math';
+import { palette } from '../shared/data/palette';
+import type { GameWorld } from '../shared/sim/world';
+import type { Projectile, ProjectileKind } from '../shared/sim/runtime';
 
 interface Slot {
   g: Graphics;

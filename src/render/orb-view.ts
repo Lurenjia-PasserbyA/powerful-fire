@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js';
-import { lerp } from '../core/math';
-import { palette } from '../data/palette';
-import type { GameWorld } from '../sim/world';
+import { lerp } from '../shared/core/math';
+import { palette } from '../shared/data/palette';
+import type { GameWorld } from '../shared/sim/world';
 
 /** XP 光球：菱形发光几何体，吸附时轻微拉伸，拾取瞬间由逻辑层回收。 */
 export class OrbViewLayer {

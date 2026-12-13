@@ -1,6 +1,6 @@
-import { isInBase } from '../sim/base';
-import type { GameWorld } from '../sim/world';
-import type { EntityId } from '../types';
+import { isInBase } from '../shared/sim/base';
+import type { GameWorld } from '../shared/sim/world';
+import type { EntityId } from '../shared/types.ts';
 
 /** 战斗热度：驱动音乐强度，基地内始终为 0。 */
 export function combatHeat(world: GameWorld, playerId: EntityId): number {

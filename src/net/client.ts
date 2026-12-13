@@ -1,7 +1,7 @@
-import type { GameWorld } from '../sim/world';
-import { config } from '../data/config';
+import type { GameWorld } from '../shared/sim/world';
+import { config } from '../shared/data/config';
 import type { BossSnapshot, NetInput, NetMessage, Snapshot, Transport } from './protocol';
-import type { UpgradeKind } from '../sim/upgrades';
+import type { UpgradeKind } from '../shared/sim/upgrades';
 
 export interface ClientInput {
   move: { x: number; y: number };

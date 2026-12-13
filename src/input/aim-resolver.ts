@@ -1,5 +1,5 @@
-import { lerp } from '../core/math';
-import type { Vec2 } from '../types';
+import { lerp } from '../shared/core/math';
+import type { Vec2 } from '../shared/types.ts';
 
 /**
  * 瞄准解析器（第 4 节「瞄准规范」）：

@@ -4,13 +4,13 @@ import { BroadcastTransport, WebSocketTransport } from '../net/transport';
 import { HostSession } from '../net/host';
 import { ClientSession } from '../net/client';
 import type { NetMessage, Transport } from '../net/protocol';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 import { createNetPanel } from '../ui/net-panel';
 import { isSameOriginBroadcast, toWsUrl } from '../net/discovery';
 import { createGround } from '../render/ground';
-import { createRng } from '../core/rng';
-import { config } from '../data/config';
-import type { UpgradeKind } from '../sim/upgrades';
+import { createRng } from '../shared/core/rng';
+import { config } from '../shared/data/config';
+import type { UpgradeKind } from '../shared/sim/upgrades';
 
 export interface NetRuntime {
   active: boolean;

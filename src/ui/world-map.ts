@@ -1,7 +1,7 @@
-import { BIOMES, HAZARDS, LANDMARKS, ZONES } from '../data/biomes';
-import { config } from '../data/config';
-import type { Vec2 } from '../types';
-import type { GameWorld } from '../sim/world';
+import { BIOMES, HAZARDS, LANDMARKS, ZONES } from '../shared/data/biomes';
+import { config } from '../shared/data/config';
+import type { Vec2 } from '../shared/types.ts';
+import type { GameWorld } from '../shared/sim/world';
 
 export interface WorldMapCheck {
   ok: boolean;

@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { palette } from '../data/palette';
-import type { Vec2 } from '../types';
+import { palette } from '../shared/data/palette';
+import type { Vec2 } from '../shared/types.ts';
 
 export interface Crosshair {
   readonly container: Container;

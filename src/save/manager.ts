@@ -1,6 +1,6 @@
-import { clampToBounds } from '../core/math';
-import { syncUpgrades } from '../sim/upgrades';
-import type { GameWorld } from '../sim/world';
+import { clampToBounds } from '../shared/core/math';
+import { syncUpgrades } from '../shared/sim/upgrades';
+import type { GameWorld } from '../shared/sim/world';
 import type { AudioBus, AudioVolumes } from '../audio/audiobus';
 import { clearSave, readSave, readSaveSync, writeSave, writeSaveSync } from './idb';
 import { DEFAULT_SETTINGS, SAVE_VERSION, migrateSave, type SaveData, type SaveSettings } from './schema';

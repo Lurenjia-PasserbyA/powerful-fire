@@ -1,5 +1,5 @@
-import { BIOMES, LANDMARKS, ZONES } from '../data/biomes';
-import { config } from '../data/config';
+import { BIOMES, LANDMARKS, ZONES } from '../shared/data/biomes';
+import { config } from '../shared/data/config';
 
 export interface SlotSnapshot {
   name: string;

@@ -1,10 +1,10 @@
 import type { HudSnapshot } from '../ui/hud';
 import type { LoopStats } from '../core/loop';
-import type { SkillDef } from '../skills/registry';
-import type { EntityId } from '../types';
-import type { GameWorld } from '../sim/world';
-import { isInBase } from '../sim/base';
-import { enemyData } from '../data/enemies';
+import type { SkillDef } from '../shared/skills/registry';
+import type { EntityId } from '../shared/types.ts';
+import type { GameWorld } from '../shared/sim/world';
+import { isInBase } from '../shared/sim/base';
+import { enemyData } from '../shared/data/enemies';
 
 /** 把逻辑层状态映射成 HUD 快照：main 只负责调度，不承担字段拼装。 */
 export function buildSnapshot(

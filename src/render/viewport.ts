@@ -1,4 +1,4 @@
-import type { Vec2 } from '../types';
+import type { Vec2 } from '../shared/types.ts';
 
 /**
  * 逻辑视口：以 1280×720 为设计基准，按窗口宽高比扩展逻辑画布，始终填满屏幕。

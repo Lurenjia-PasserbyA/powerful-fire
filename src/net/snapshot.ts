@@ -1,5 +1,5 @@
-import { enemyData } from '../data/enemies';
-import type { GameWorld } from '../sim/world';
+import { enemyData } from '../shared/data/enemies';
+import type { GameWorld } from '../shared/sim/world';
 import type { BossSnapshot, EnemySnapshot, PlayerSnapshot, Snapshot } from './protocol';
 
 export interface NetPlayerRef {

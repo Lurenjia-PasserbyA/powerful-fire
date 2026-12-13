@@ -16,7 +16,9 @@
     "desktop:build": "tauri build",
     "pack:desktop": "tauri build",
     "android:sync": "cap sync android",
-    "android:apk": "cd android && ./gradlew assembleDebug"
+    "android:apk": "cd android && ./gradlew assembleDebug",
+    "build:shared": "npx --yes esbuild@0.28.2 src/shared/index.ts --bundle --format=esm --platform=node --target=node20 --outfile=dist/shared/pf-sim.mjs --sourcemap --log-level=warning",
+    "pretest:server": "npm run build:shared"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.0",

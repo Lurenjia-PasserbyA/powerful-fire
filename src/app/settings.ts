@@ -1,4 +1,4 @@
-import { config } from '../data/config';
+import { config } from '../shared/data/config';
 import { storage } from '../core/storage';
 
 export type Quality = 'low' | 'medium' | 'high';

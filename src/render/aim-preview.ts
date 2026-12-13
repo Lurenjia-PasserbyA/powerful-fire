@@ -1,6 +1,6 @@
 import { Graphics } from 'pixi.js';
-import { palette } from '../data/palette';
-import type { Vec2 } from '../types';
+import { palette } from '../shared/data/palette';
+import type { Vec2 } from '../shared/types.ts';
 
 /**
  * 瞄准预览（世界层）：从角色指向平滑瞄准点的虚线 + 末端指示环。

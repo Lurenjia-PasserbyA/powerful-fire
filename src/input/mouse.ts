@@ -1,4 +1,4 @@
-import type { Vec2 } from '../types';
+import type { Vec2 } from '../shared/types.ts';
 
 export interface PointerSnapshot {
   /** 相对 canvas 左上角的 CSS 像素坐标 */

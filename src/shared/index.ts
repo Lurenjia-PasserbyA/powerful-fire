@@ -1,0 +1,14 @@
+/**
+ * 共享模拟层的唯一公开入口。
+ *
+ * 浏览器主线程、Web Worker 局域网宿主与 Node 权威服务端都必须从这里取世界与步进函数，
+ * 不允许任何一端绕过它直接引用 internal 模块，以免三端行为漂移。
+ * 本文件及其依赖禁止触碰 DOM / Pixi / window 等宿主 API。
+ */
+export { createGameWorld, type GameWorld } from './sim/world';
+export { tickWorld } from './sim/tick';
+export { spawnPlayer } from './sim/spawn';
+export { buildRegistry } from './skills/registry';
+export { config } from './data/config';
+export type { GameConfig } from './data/config';
+export type { EntityId, Vec2 } from './types';

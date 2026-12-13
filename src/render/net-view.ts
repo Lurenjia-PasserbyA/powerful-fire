@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { RenderLayers } from './layers';
 import type { Snapshot } from '../net/protocol';
-import { enemyData } from '../data/enemies';
+import { enemyData } from '../shared/data/enemies';
 
 interface Tracked {
   root: Container;

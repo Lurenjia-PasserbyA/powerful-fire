@@ -1,5 +1,5 @@
-import { clamp, lerp } from '../core/math';
-import type { Vec2 } from '../types';
+import { clamp, lerp } from '../shared/core/math';
+import type { Vec2 } from '../shared/types.ts';
 import type { Viewport } from './viewport';
 
 /**

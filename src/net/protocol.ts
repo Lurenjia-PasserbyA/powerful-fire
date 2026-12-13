@@ -1,4 +1,4 @@
-import type { Vec2 } from '../types';
+import type { Vec2 } from '../shared/types.ts';
 
 export type NetMode = 'local' | 'lan-host' | 'lan-client' | 'server';
 
@@ -121,7 +121,7 @@ export type NetMessage =
   | { type: 'input'; input: NetInput }
   | { type: 'snapshot'; snapshot: Snapshot }
   | { type: 'buy'; skillId: string }
-  | { type: 'upgrade'; kind: import('../sim/upgrades').UpgradeKind }
+  | { type: 'upgrade'; kind: import('../shared/sim/upgrades').UpgradeKind }
   | { type: 'action-result'; action: 'buy' | 'upgrade' | 'teleport'; ok: boolean; message: string }
   | { type: 'teleport'; target: Vec2; base: boolean }
   | { type: 'leave' }

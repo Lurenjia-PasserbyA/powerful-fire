@@ -1,6 +1,6 @@
 import type { AudioBus } from './audiobus';
 import type { SoundName } from './sfx-map';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 
 function skillSound(behavior: string, tier: string): SoundName {
   if (tier === 'ultimate') return 'ultimate';

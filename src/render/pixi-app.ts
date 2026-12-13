@@ -1,6 +1,6 @@
 import { Application } from 'pixi.js';
-import type { GameConfig } from '../data/config';
-import { palette } from '../data/palette';
+import type { GameConfig } from '../shared/data/config';
+import { palette } from '../shared/data/palette';
 import { createLayers, type RenderLayers } from './layers';
 import { Viewport } from './viewport';
 

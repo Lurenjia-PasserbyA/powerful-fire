@@ -1,6 +1,6 @@
-import { lerp, lerpAngle } from '../core/math';
-import type { EntityId } from '../types';
-import type { GameWorld } from '../sim/world';
+import { lerp, lerpAngle } from '../shared/core/math';
+import type { EntityId } from '../shared/types.ts';
+import type { GameWorld } from '../shared/sim/world';
 import { AimPreview } from './aim-preview';
 import { CombatViews } from './combat-views';
 import type { RenderLayers } from './layers';

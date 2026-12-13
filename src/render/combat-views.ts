@@ -1,5 +1,5 @@
 import type { RenderLayers } from './layers';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 import { AreaViewLayer } from './area-view';
 import { EnemyViewLayer } from './enemy-view';
 import { OrbViewLayer } from './orb-view';

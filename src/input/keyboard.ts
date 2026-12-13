@@ -1,4 +1,4 @@
-import type { Vec2 } from '../types';
+import type { Vec2 } from '../shared/types.ts';
 
 export interface KeyBindings {
   readonly moveUp: readonly string[];

@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 type FxTexture = 'glow' | 'ring' | 'streak';
 
 interface Particle {

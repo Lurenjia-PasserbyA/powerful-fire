@@ -1,6 +1,6 @@
-import { spawnEnemy } from '../sim/spawn';
-import { applyUpgrade, upgradeKinds, type UpgradeKind } from '../sim/upgrades';
-import type { GameWorld } from '../sim/world';
+import { spawnEnemy } from '../shared/sim/spawn';
+import { applyUpgrade, upgradeKinds, type UpgradeKind } from '../shared/sim/upgrades';
+import type { GameWorld } from '../shared/sim/world';
 
 export interface DebugHandle {
   spawnEnemy: (x: number, y: number) => void;

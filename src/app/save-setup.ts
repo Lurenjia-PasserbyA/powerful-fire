@@ -1,5 +1,5 @@
 import { SaveManager } from '../save/manager';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 import type { AudioBus } from '../audio/audiobus';
 import type { Hud } from '../ui/hud';
 

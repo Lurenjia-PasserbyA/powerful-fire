@@ -1,5 +1,5 @@
-import { schoolLabel, skills, tierLabel, type SkillData, type SkillSchool } from '../data/skills';
-import type { GameWorld } from '../sim/world';
+import { schoolLabel, skills, tierLabel, type SkillData, type SkillSchool } from '../shared/data/skills';
+import type { GameWorld } from '../shared/sim/world';
 
 export interface Shop {
   readonly root: HTMLElement;
@@ -174,7 +174,7 @@ export function createShop(host: HTMLElement, options: ShopOptions): Shop {
     if (notice) noticeEl.textContent = notice;
   }
 
-  function card(skill: SkillData, p: import('../sim/components').Player): HTMLElement {
+  function card(skill: SkillData, p: import('../shared/sim/components').Player): HTMLElement {
     const owned = world.progress.unlocked.has(skill.id);
     const equippedSlot = p.slots.indexOf(skill.id);
     const isUltEquipped = p.ultimate === skill.id;

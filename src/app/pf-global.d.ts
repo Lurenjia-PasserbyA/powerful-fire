@@ -1,6 +1,6 @@
 import type { GameLoop } from '../core/loop';
 import type { Camera } from '../render/camera';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 import type { DebugHandle } from './debug';
 import type { AudioBus } from '../audio/audiobus';
 import type { SaveManager } from '../save/manager';

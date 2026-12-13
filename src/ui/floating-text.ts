@@ -1,5 +1,5 @@
 import type { Camera } from '../render/camera';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld } from '../shared/sim/world';
 
 interface Slot {
   el: HTMLElement;

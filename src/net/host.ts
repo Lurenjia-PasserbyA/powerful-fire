@@ -1,12 +1,12 @@
-import type { GameWorld } from '../sim/world';
-import { spawnRemotePlayer } from '../sim/spawn';
-import { config } from '../data/config';
+import type { GameWorld } from '../shared/sim/world';
+import { spawnRemotePlayer } from '../shared/sim/spawn';
+import { config } from '../shared/data/config';
 import type { NetInput, NetMessage, Transport } from './protocol';
 import { buildSnapshot, type NetPlayerRef } from './snapshot';
 import type { Snapshot } from './protocol';
-import { buySkill } from '../sim/systems/economy';
-import { applyUpgrade, upgradeKinds, type UpgradeKind } from '../sim/upgrades';
-import { checkTeleport, commitTeleport } from '../sim/teleport';
+import { buySkill } from '../shared/sim/systems/economy';
+import { applyUpgrade, upgradeKinds, type UpgradeKind } from '../shared/sim/upgrades';
+import { checkTeleport, commitTeleport } from '../shared/sim/teleport';
 
 interface ClientRecord {
   transportId: string;

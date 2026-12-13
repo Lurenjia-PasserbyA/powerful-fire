@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import type { GameConfig } from '../data/config';
-import { palette } from '../data/palette';
+import type { GameConfig } from '../shared/data/config';
+import { palette } from '../shared/data/palette';
 
 /**
  * 基地营地：安全区地面、边界、技能商店摊位、升级台与篝火。

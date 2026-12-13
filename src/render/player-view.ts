@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { palette } from '../data/palette';
+import { palette } from '../shared/data/palette';
 
 export interface ActorView {
   readonly container: Container;
