@@ -13,3 +13,4 @@ android/app/src/main/assets/public/
 dist-single/
 src-tauri/target/
 src-tauri/gen/
+dist-pages/

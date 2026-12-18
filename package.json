@@ -19,7 +19,8 @@
     "android:apk": "cd android && ./gradlew assembleDebug",
     "build:shared": "npm run build:net && npx --yes esbuild@0.28.2 src/shared/index.ts --bundle --format=esm --platform=node --target=node20 --outfile=dist/shared/pf-sim.mjs --sourcemap --log-level=warning",
     "pretest:server": "npm run build:shared",
-    "build:net": "npx --yes esbuild@0.28.2 src/net/v3/index.ts --bundle --format=esm --platform=node --target=node20 --outfile=dist/netv3/pf-net.mjs --sourcemap --log-level=warning"
+    "build:net": "npx --yes esbuild@0.28.2 src/net/v3/index.ts --bundle --format=esm --platform=node --target=node20 --outfile=dist/netv3/pf-net.mjs --sourcemap --log-level=warning",
+    "build:pages": "tsc --noEmit && vite build --base=/powerful-fire/ --outDir dist-pages"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.0",

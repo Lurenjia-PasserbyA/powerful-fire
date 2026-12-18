@@ -1,0 +1,63 @@
+name: Deploy Web to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  PAGES_REPO: Lurenjia-PasserbyA/lurenjia-passerbya.github.io
+  PAGES_SUBDIR: powerful-fire
+
+jobs:
+  deploy:
+    name: 构建并同步到个人站点
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建（子路径 /powerful-fire/）
+        run: pnpm build:pages
+
+      - name: 同步到 lurenjia-passerbya.github.io
+        env:
+          PAGES_TOKEN: ${{ secrets.PAGES_TOKEN }}
+        run: |
+          if [ -z "$PAGES_TOKEN" ]; then
+            echo "缺少 secrets.PAGES_TOKEN（需要能推送 $PAGES_REPO 的 token）" >&2
+            exit 1
+          fi
+          git clone --depth 1 "https://x-access-token:${PAGES_TOKEN}@github.com/${PAGES_REPO}.git" pages-site
+          rm -rf "pages-site/${PAGES_SUBDIR}"
+          mkdir -p "pages-site/${PAGES_SUBDIR}"
+          cp -R dist-pages/. "pages-site/${PAGES_SUBDIR}/"
+          cd pages-site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "站点内容无变化，跳过提交"
+            exit 0
+          fi
+          git commit -m "chore(pages): 同步 Powerful Fire 网页版 ${GITHUB_SHA::7}"
+          git push origin main
