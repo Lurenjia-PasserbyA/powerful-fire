@@ -8,6 +8,14 @@
 > v1.6.0 补齐**全局游戏设置页**：画面/音频/操作/手感/存档五个分页，画质档、粒子密度、震动与后坐倍率、准星、伤害数字、瞄准辅助、手感档与自伤都能实时调并落盘。
 > v1.5.0 补上 M3 环境层与 M4 机关层：**冰/泥/油地面、熔岩深浅、辐射热、油渍火线与蒸汽、可推铁箱、闸刀电路、电磁铁与电弧**。M1/M2 的物理内核见后面几节。
 
+## 开发中（server / education 分支）：服务器线 + 物理大成版 + Education Edition
+
+- **协议 v3 权威服务端**（`server/room.mjs`）：30Hz `tickWorld`、15Hz 增量快照、输入 seq 去重、存档 `rooms/<code>.json`（`SAVE_VERSION 4`）、60s `resume` 令牌、房主转移、`/pause /kick /seed /tp` 房主指令、120 msg/s 限流；`POST /api/v3/rooms` 建房、`GET /api/v3/rooms` 列表、`WS /ws/v3` 接入（旧 `/ws` v2 中继保留）。
+- **客户端 v3**（`src/app/net-v3-setup.ts`）：`?net=join&proto=3&addr=<http://host:port>&room=<CODE>&name=<昵称>` 进入；快照投影到本地世界复用现有渲染器；命令帧购买/升级/传送/装配；Enter 聊天栏；断线自动 `resume`。未带 `room` 时先自动建房。
+- **硬核物理 M5**（`src/shared/sim/hardcore.ts`）：岩柱结构坍塌（0.6s 预警 → 塌落）、弹簧板（蓄力 0.5s 弹起约 300px）、可推爆桶（200px 点燃引信）、压力板、摆锤、撬棍杠杆（支点档位体力差 ≈78%）、动滑轮吊灯、熔岩浮力减速 -35%、静电蓄能（6s 蓄满，下次开火 +40%）。
+- **Education Edition**（`docs/PRD-EDUCATION.md`，education 分支）：`?edu=1` 开启教育模式——19 张物理知识卡 + 实验任务（做出来即完成，无问答）+ HUD 实时物理量读数（v/Eₖ/静电荷/地面温度/串并联状态），按 `G` 打开图鉴。
+- 版本节奏：以上尚未合并进 `main`，待服务器 M5/M6 与 physics 全部里程碑收口后统一发大版本。
+
 ## v1.7.0 更新：渲染与引擎设置
 
 新增「渲染」分页，改动分两类：只能在建渲染器时决定的参数改完提示重载，运行期的参数即时生效。
@@ -117,7 +125,7 @@ pnpm dev            # http://localhost:5173
 pnpm build          # tsc --noEmit + vite build
 pnpm preview        # 预览生产构建
 pnpm server         # 正式服务器：静态托管 dist + 房间 API + WS（默认 8787）
-pnpm test:server    # node --test 服务端房间测试
+pnpm test:server    # node --test 服务端测试（sim / 协议 v3 / 房间 / 硬核物理 / 教育版）
 pnpm desktop        # Tauri 开发窗口（自动起 vite）
 pnpm desktop:build  # 桌面安装包 → src-tauri/target/release/bundle/
 pnpm android:sync   # 同步 dist 到 Capacitor Android

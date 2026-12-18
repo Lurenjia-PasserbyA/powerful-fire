@@ -44,3 +44,9 @@ export {
   barrelTravelOf,
   setBarrelTravel,
 } from './sim/hardcore';
+
+/** Education Edition：知识卡与实验任务（纯数据 + 纯检查函数）。 */
+export { KNOWLEDGE, KNOWLEDGE_BY_ID } from './education/knowledge';
+export type { KnowledgeEntry } from './education/knowledge';
+export { QUESTS, evaluateEducation, createDefaultQuests } from './education/quests';
+export type { EduQuest, EducationProgress } from './education/quests';

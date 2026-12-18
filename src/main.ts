@@ -40,6 +40,7 @@ import { createSettingsPanel } from './ui/settings';
 import { applySettings, loadSettings, renderBootOptions, saveSettings, type GameSettings } from './app/settings';
 import { VERSION } from './app/version';
 import { createWorldMap } from './ui/world-map';
+import { createEducationPanel, type EducationPanel } from './ui/education-panel';
 import { checkTeleport, commitTeleport } from './shared/sim/teleport';
 import type { Vec2 } from './shared/types.ts';
 
@@ -141,6 +142,11 @@ async function bootstrap(): Promise<void> {
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Tab') event.preventDefault();
   });
+
+  // Education Edition：URL 带 edu=1 时开启物理知识卡 + 实验任务 + 实时读数（按 G 开关）
+  const eduMode = params.get('edu') === '1' || params.get('edu') === 'on';
+  let edu: EducationPanel | null = null;
+  if (eduMode) edu = createEducationPanel(hudRoot, world, playerId);
 
   let menuOpen = !(params.has('net') || params.get('autostart') === '1');
   const startMenu = createStartMenu(menuRoot, {
@@ -435,6 +441,16 @@ async function bootstrap(): Promise<void> {
       keyboard.endStep();
       return;
     }
+    if (edu?.isOpen && (keyboard.wasPressed('Escape') || keyboard.wasPressed('KeyG'))) {
+      edu.close();
+      keyboard.endStep();
+      return;
+    }
+    if (keyboard.wasPressed('KeyG') && edu && !menuOpen) {
+      edu.toggle();
+      keyboard.endStep();
+      return;
+    }
     if (keyboard.wasPressed('Escape')) {
       if (worldMap.isOpen) {
         worldMap.close();
@@ -602,6 +618,7 @@ async function bootstrap(): Promise<void> {
       }
     }
 
+    edu?.update(world, frameSeconds);
     render.app.render();
   };
 
@@ -643,6 +660,7 @@ async function bootstrap(): Promise<void> {
     save: saveStore,
     net,
     touch,
+    edu,
     startMenu,
     debug: installDebug(world, playerId),
   };

@@ -24,6 +24,7 @@ declare global {
       net?: unknown;
       touch: TouchController;
       startMenu: StartMenu;
+      edu?: import('../ui/education-panel').EducationPanel | null;
       settings: GameSettings;
       settingsPanel: SettingsPanel;
       camp: {
