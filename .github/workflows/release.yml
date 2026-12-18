@@ -24,6 +24,8 @@ jobs:
   desktop:
     name: 桌面 ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
+    # macOS 托管 runner 偶发容量不足会拿不到机器；不阻塞其余平台的 Release 发布
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
