@@ -31,6 +31,8 @@ export function loadConfig(env = process.env, root = process.cwd()) {
     consoleToken: env.PF_CONSOLE_TOKEN ?? '',
     version: env.PF_VERSION ?? packageVersion(root),
     region: env.PF_REGION ?? 'local',
+    saveDir: env.PF_SAVE_DIR === '0' ? null : path.resolve(root, env.PF_SAVE_DIR ?? 'rooms'),
+    v3MaxPlayers: Math.max(2, Math.min(8, int(env.PF_ROOM_CAPACITY, 4))),
     advertise: (env.PF_ADVERTISE ?? '')
       .split(',')
       .map((item) => item.trim())

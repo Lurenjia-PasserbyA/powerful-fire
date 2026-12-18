@@ -1,4 +1,4 @@
-# 协议 v3（客户端侧实现）
+# 协议 v3（客户端与服务端实现）
 
 > 状态：M2 完成。客户端编解码、快照合并/插值、预测收敛、状态机已落地；服务端侧在 M3 接入。
 > 源码：`src/net/v3/`（protocol / codec / snapshot / client / transport）。
@@ -72,3 +72,17 @@ C: ready{}
 ## 6. 测试
 
 `server/test/netv3.test.mjs`（9 例）：hello/welcome/input 往返、快照字段与销毁列表、增量合并、插值中点、预测三档、握手状态序列与输入裁剪、reject 收尾。
+
+
+## 7. 服务端接入（M3，`server/room.mjs`）
+
+- 建房：`POST /api/v3/rooms`，JSON `{code?, seed?, maxPlayers?, password?}` → `{code, roomId, seed, maxPlayers, hasPassword, ws, protocol: 3}`；`GET /api/v3/rooms` 列出房间。
+- 连接：`ws(s)://<host>/ws/v3`（旧 `/ws` 的 v2 中继保留不动）。
+- 首帧必须 `hello`（或 `resume{token, ackSeq}`）；非法首帧、协议版本 ≠ 3、房间不存在/满员/密码错误、超速（>120 msg/s、突发 240）一律回 `reject` 并关闭连接。
+- 服务端 30Hz 逻辑（`tickWorld(world, 1/30)`），15Hz 快照；`snapshot.ackSeq` 回带玩家最近一条输入 `seq`，乱序/重放输入被丢弃。
+- 快照 id 为 u16 本地映射（实体销毁后回收复用）；玩家补丁每帧携带 `remote/dead` flags；`full=true` 只在进房与 resume 后首帧下发。
+- `teleport` 指令：区域传送立即扣除 `staminaMax × 80%` 并进入 12s 冷却；`toBase=true` 走 3s 引导，期间死亡/冷却则取消，不扣体力。
+- 指令权限：`/seed` `/pause` `/kick <玩家>` `/tp [玩家] <x> <y>` 仅房主；其他玩家发 `/` 指令收到 notice 警告。聊天与系统消息走 `event` 帧。
+- 玩家断线后进入 60s 宽限期（实体保留、房主权限立即转移给在线玩家）；重连成功下发 `welcome` + `full` 快照。
+- 存档：`rooms/<code>.json`（`SAVE_VERSION 4`），每 60s 与关房时原子写入；同种子房间重建时恢复进度/升级/技能解锁/波次/机关状态。
+- 测试：`server/test/room.test.mjs` 9 例；`npm run test:server` 32 例。

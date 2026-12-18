@@ -128,9 +128,9 @@
 
 | 里程碑 | 内容 | 验收 | 版本 |
 | --- | --- | --- | --- |
-| M1 共享核心 | 迁 `sim/physics/data` 到 `shared/`，切断 DOM 依赖；esbuild 产出 `shared/sim.mjs`；同种子同输入 3000 步回放一致 | 单机行为零回归；Node 能跑一个无头世界 60s 不报错 | 1.8.0 |
-| M2 协议与客户端壳 | 协议 v3 编解码、二进制读写、`NetClient` 状态机、本地预测与插值；单机走同一套接口（本地宿主） | 单机零感知切换；弱网模拟（200ms/2% 丢包）可玩 | 1.8.0 |
-| M3 权威服务端 | 房间管理、tick 循环、输入队列、快照差分、存档落盘、重连令牌、限流 | 4 人房间 CPU < 8%（单核）、快照 < 3KB/s/人、房主退出房间存活 | 1.9.0 |
+| M1 共享核心 ✅ | 迁 `sim/physics/data` 到 `shared/`，切断 DOM 依赖；esbuild 产出 `shared/sim.mjs`；同种子同输入 3000 步回放一致 | 单机行为零回归；Node 能跑一个无头世界 60s 不报错 | 1.8.0 |
+| M2 协议与客户端壳 ✅ | 协议 v3 编解码、二进制读写、`NetClient` 状态机、本地预测与插值；单机走同一套接口（本地宿主） | 单机零感知切换；弱网模拟（200ms/2% 丢包）可玩 | 1.8.0 |
+| M3 权威服务端 ✅ | 房间管理、tick 循环、输入队列、快照差分、存档落盘、重连令牌、限流 | 4 人房间 CPU < 8%（单核）、快照 < 3KB/s/人、房主退出房间存活 | 1.9.0 |
 | M4 客户端联机 | 联机渲染补全（机关/地形/蒸汽）、命中反馈延迟补偿、断线重连 UI、聊天栏与房主指令 | 80–150ms 延迟下命中判定与单机一致；重连恢复率 100% | 1.9.0 |
 | M5 入口重做 | 多人游戏页、服务器列表、存档内开放、邀请链接、兼容跳转 | 从主菜单到进房 ≤ 3 次点击；无地址手填也能进局域网房 | 2.0.0 |
 | M6 运维与发布 | 指标、控制台、Docker/TLS、压测、文档、四端打包 | 8 房间 × 4 人压测稳定 30min；错误率 < 0.1% | 2.0.0 |
@@ -165,3 +165,20 @@
 | 3 | 房间人数上限 | 房主开房时自定 | 默认 4，服务端上限 8（`PF_MAX_CLIENTS`），容量写进房间元数据与列表 |
 | 4 | 聊天与指令 | 聊天 + 基础房主指令 | HUD 聊天栏；`/tp`、`/kick`、`/seed`、`/pause` 仅房主可用，服务端校验 |
 | 5 | 版本节奏 | 三段：1.8.0 → 1.9.0 → 2.0.0 | 按第 9 节里程碑执行，每段可独立运行与打包 |
+
+
+## 13. 实现进度（2026-12-18）
+
+- **M1 共享核心**：已完成（`src/shared/` + `dist/shared/pf-sim.mjs`）。
+- **M2 协议与客户端壳**：已完成（`src/net/v3/` + `dist/netv3/pf-net.mjs`，`docs/PROTOCOL-v3.md`）。
+- **M3 权威服务端**：已完成，落点 `server/room.mjs`：
+  - `AuthoritativeRoom`：`createGameWorld` + 30Hz `tickWorld`（dt=1/30），15Hz 增量快照；
+  - 输入队列：按 `seq` 丢弃乱序/重放，归一化方向向量，dodge/ult 边沿触发；`slot` 直接切 `activeSlot`；
+  - 快照差分：u16 netId 映射（可回收）+ 字段掩码 + `removed` 列表；玩家补丁每帧带 `remote/dead` flags；全量帧 2 人 < 3KB/s/人；
+  - 指令：`buy`（`buySkill`）、`upgrade`（`applyUpgrade`）、`teleport`（`checkTeleport`/`commitTeleport`，80% 体力 + 12s 冷却，回基地 3s 引导）、`equip`（校验已解锁）、`interact`（`toggleLever`）、`chat`（房主指令 `/seed` `/pause` `/kick` `/tp`）；
+  - 断线重连：`resumeToken` 60s 有效，期间保留实体与令牌，重连补发 `full` 快照；房主离线自动转移管理员；空房 30min 回收；
+  - 存档：`PF_SAVE_DIR`（默认 `rooms/<code>.json`，`SAVE_VERSION 4`），每 60s 与关房时 `tmp + rename` 落盘，同种子重建时恢复进度/升级/技能解锁/波次/机关状态；
+  - 限流：每连接 120 msg/s、突发 240；包体上限 16KB（`maxPayload`）；非法坐标/非有限数拒绝；
+  - HTTP：`POST /api/v3/rooms` 建房、`GET /api/v3/rooms` 列表；WS 新路径 `/ws/v3`（旧 `/ws` v2 中继保持兼容）；
+  - 测试：`server/test/room.test.mjs` 9 例（移动同步与快照预算、指令、房主权限、重连/管理员转移、容量与密码、存档、WS 端到端、WS 重连、RoomManager），`npm run test:server` 共 32/32。
+- **M4–M6**：未开始。

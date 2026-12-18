@@ -7,10 +7,28 @@
  */
 export { createGameWorld, type GameWorld } from './sim/world';
 export { tickWorld } from './sim/tick';
-export { spawnPlayer } from './sim/spawn';
+export { spawnPlayer, spawnRemotePlayer } from './sim/spawn';
 export { buildRegistry } from './skills/registry';
+export { enemyData } from './data/enemies';
+export { skills } from './data/skills';
 export { config } from './data/config';
 export type { GameConfig } from './data/config';
 export type { EntityId, Vec2 } from './types';
 export { ShakeDetector, SHAKE_THRESHOLD, SHAKE_COOLDOWN_MS } from './input/shake';
 export type { ShakeSensitivity } from './input/shake';
+
+/** 权威服务端需要的玩法操作（购买 / 升级 / 传送 / 机关交互）。 */
+export { buySkill } from './sim/systems/economy';
+export { applyUpgrade, upgradeKinds, upgradeCost, upgradeLevel, upgradeMaxLevel, upgradeLabel } from './sim/upgrades';
+export type { UpgradeKind } from './sim/upgrades';
+export {
+  checkTeleport,
+  commitTeleport,
+  inBaseArea,
+  TELEPORT_COOLDOWN,
+  TELEPORT_STAMINA_RATIO,
+  TELEPORT_BASE_DELAY,
+} from './sim/teleport';
+export { toggleLever, nearestLever } from './sim/props';
+export { isInBase } from './sim/base';
+export { controlInput, alivePlayers } from './sim/player-input';

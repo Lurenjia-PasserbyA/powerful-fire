@@ -11,6 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { loadConfig } from './config.mjs';
+import { RoomManager, attachV3 } from './room.mjs';
 
 const ROOM_CODE = /^[A-Z0-9_-]{2,8}$/;
 const MAX_NAME = 12;
@@ -278,6 +279,12 @@ function serveFile(req, res, file, name) {
 export function createPfServer(overrides = {}) {
   const cfg = { ...loadConfig(), ...overrides };
   const registry = new RoomRegistry({ maxClients: cfg.maxClients, maxRooms: cfg.maxRooms });
+  const v3 = new RoomManager({
+    saveDir: cfg.saveDir ?? null,
+    maxRooms: cfg.maxRooms,
+    defaultMaxPlayers: cfg.v3MaxPlayers ?? 4,
+  });
+  v3.start();
   const startedAt = Date.now();
   const visitor = { total: 0 };
   const events = [];
@@ -341,6 +348,40 @@ export function createPfServer(overrides = {}) {
         snapshotHz: 20,
         inputHz: 30,
       }, headers);
+      return;
+    }
+
+    if (pathname === '/api/v3/rooms') {
+      if (req.method === 'POST') {
+        let raw = '';
+        req.on('data', (chunk) => {
+          raw += chunk;
+          if (raw.length > 8 * 1024) { raw = ''; req.destroy(); }
+        });
+        req.on('end', () => {
+          let body = {};
+          try { body = raw ? JSON.parse(raw) : {}; } catch { json(res, 400, { error: 'bad_json' }, headers); return; }
+          const created = v3.create({
+            code: body.code,
+            seed: Number.isFinite(Number(body.seed)) && body.seed !== undefined && body.seed !== '' ? Number(body.seed) : undefined,
+            maxPlayers: Number.isFinite(Number(body.maxPlayers)) ? Number(body.maxPlayers) : undefined,
+            password: typeof body.password === 'string' ? body.password.slice(0, 32) : '',
+          });
+          if (!created.ok) { json(res, 400, { error: created.error }, headers); return; }
+          record('room', 'v3 房间创建', created.room.code);
+          json(res, 200, {
+            code: created.room.code,
+            roomId: created.room.roomId,
+            seed: created.room.seed,
+            maxPlayers: created.room.maxPlayers,
+            hasPassword: Boolean(created.room.password),
+            ws: externalWsUrl(req, cfg).replace(/\/ws$/, '') + '/ws/v3',
+            protocol: 3,
+          }, headers);
+        });
+        return;
+      }
+      json(res, 200, { rooms: v3.list(), protocol: 3 }, headers);
       return;
     }
 
@@ -488,9 +529,15 @@ ${cfg.gui ? '<p><a style="color:#ff6b35" href="/console">打开 Web 控制台 �
   });
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
+  const wssV3 = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  attachV3(wssV3, v3);
 
   httpServer.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    if (url.pathname === '/ws/v3') {
+      wssV3.handleUpgrade(req, socket, head, (ws) => wssV3.emit('connection', ws, req));
+      return;
+    }
     if (url.pathname !== '/ws' && url.pathname !== '/') {
       socket.destroy();
       return;
@@ -725,6 +772,7 @@ ${cfg.gui ? '<p><a style="color:#ff6b35" href="/console">打开 Web 控制台 �
   return {
     config: cfg,
     registry,
+    v3,
     httpServer,
     wss,
     async start() {
@@ -736,10 +784,14 @@ ${cfg.gui ? '<p><a style="color:#ff6b35" href="/console">打开 Web 控制台 �
     },
     async stop() {
       clearInterval(heartbeat);
+      v3.stop();
       for (const socket of wss.clients) socket.close(1001, 'server stopping');
+      for (const socket of wssV3.clients) socket.close(1001, 'server stopping');
       await new Promise((resolve) => wss.close(resolve));
+      await new Promise((resolve) => wssV3.close(resolve));
       await new Promise((resolve) => httpServer.close(resolve));
     },
+    v3,
     address() {
       return httpServer.address();
     },
