@@ -3,7 +3,7 @@ import { clampToBounds } from '../core/math';
 import { damagePlayer } from './systems/damage';
 import { sendNotice } from './systems/notice';
 import { materialAt } from './terrain';
-import { barrelTravelOf, interactHardcoreProp, setBarrelTravel } from './hardcore';
+import { barrelTravelOf, interactHardcoreProp, setBarrelTravel, triggerSonar } from './hardcore';
 
 /**
  * 物理机关（M4）。全部是简单圆体：柱子挡弹、箱子可推、闸刀控制电路、
@@ -13,7 +13,7 @@ import { barrelTravelOf, interactHardcoreProp, setBarrelTravel } from './hardcor
 export type PropKind =
   | 'pillar' | 'crate' | 'lever' | 'magnet' | 'electrode'
   // 硬核物理层（M5）：结构坍塌用 pillar，新增机关见 hardcore.ts
-  | 'spring' | 'barrel' | 'plate' | 'pendulum' | 'crowbar' | 'pulley' | 'debris';
+  | 'spring' | 'barrel' | 'plate' | 'pendulum' | 'crowbar' | 'pulley' | 'debris' | 'chain' | 'spike';
 
 export interface Prop {
   id: number;
@@ -91,6 +91,8 @@ export function createProps(): Prop[] {
   add('pendulum', '摆锤', 1240, 200, 26, { hardness: 0, mass: 999 });
   add('crowbar', '撬棍机关', 640, 400, 22, { hardness: 0, mass: 999 });
   add('pulley', '动滑轮吊灯', 860, 480, 24, { hardness: 0, mass: 999 });
+  add('chain', '锁链', 1350, 400, 18, { hardness: 0, mass: 999 });
+  add('spike', '尖刺陷阱', 1320, 320, 22, { hardness: 0, mass: 999 });
   return props;
 }
 
@@ -120,8 +122,9 @@ export function toggleLever(world: GameWorld, playerId: number): void {
   if (!transform) return;
   const lever = nearestLever(world, transform.x, transform.y);
   if (!lever) {
-    // 没有闸刀时尝试撬棍 / 滑轮 / 摆锤（hardcore.ts）
+    // 没有闸刀时尝试撬棍 / 滑轮 / 摆锤（hardcore.ts）；仍没有目标则释放声呐脉冲
     if (interactHardcoreProp(world, playerId)) return;
+    if (triggerSonar(world, playerId)) return;
     sendNotice(world, '附近没有可交互的机关（试验场在基地东侧）', 'info');
     return;
   }
@@ -228,7 +231,7 @@ export function propSystem(world: GameWorld, dt: number): void {
 export function resolvePropContacts(world: GameWorld, dt: number): void {
   const props = world.props;
   const ecs = world.ecs;
-  const nonSolid: ReadonlySet<string> = new Set(['lever', 'electrode', 'plate', 'spring', 'pendulum', 'crowbar', 'pulley', 'debris']);
+  const nonSolid: ReadonlySet<string> = new Set(['lever', 'electrode', 'plate', 'spring', 'pendulum', 'crowbar', 'pulley', 'debris', 'chain', 'spike']);
   for (const prop of props) {
     if (nonSolid.has(prop.kind)) continue;
     for (const id of ecs.ids()) {

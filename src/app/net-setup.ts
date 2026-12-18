@@ -47,8 +47,10 @@ export async function setupNet(
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('net');
   if (mode !== 'host' && mode !== 'join' && mode !== 'client' && mode !== 'server') return null;
-  // 协议 v3（权威服务端）：URL 带 proto=3 时切到权威快照客户端
-  if (params.get('proto') === '3') {
+  // 协议 v3（权威服务端）：连接外部服务器默认走 v3；同浏览器 BroadcastChannel 或 proto=2 仍走 v2
+  const rawAddrEarly = params.get('addr');
+  const localEarly = mode !== 'server' && isSameOriginBroadcast(rawAddrEarly);
+  if (params.get('proto') === '3' || (params.get('proto') !== '2' && !localEarly && rawAddrEarly)) {
     const { setupNetV3 } = await import('./net-v3-setup');
     return setupNetV3(world, layers, hudRoot);
   }

@@ -290,7 +290,7 @@ FR-43 是这批评审里最容易被砍、但最该保留的一条：没有它�
 | FR-19 玩家自伤 | 已完成 | `selfDamage: off/half/full`，伤害与推力按距离衰减 |
 | FR-20 手感档位 | 已完成 | 菜单切换 + `?feel=`，hardcore 滑步/后坐力/10° 辅助瞄准 |
 | FR-30 地面材质 | 已完成 | 160px 网格冰/泥/油/坡，冰面滑 261px |
-| FR-31 压强 | 部分完成 | 重甲踩碎薄冰；尖刺伤害未做 |
+| FR-31 压强 | 已完成 | 重甲踩碎薄冰；尖刺陷阱（试验场 1320,320）：接触伤害 14×2 = 28（玩家）/ 18×2（敌人），0.6s 冷却，提示 p=F/S |
 | FR-32 熔岩深浅 | 已完成 | 外圈 5 / 内圈 18 DPS |
 | FR-33 浮力 | 部分完成 | 熔岩移速 0.65；垂直下沉表现未做 |
 | FR-36 斜面 | 已完成 | 上坡 −25%、下坡 +25% |
@@ -308,16 +308,16 @@ FR-43 是这批评审里最容易被砍、但最该保留的一条：没有它�
 | FR-52 过载跳闸 | 已完成 | 3 秒全场断电 |
 | FR-53 电磁铁 | 已完成 | 200px 吸金属箱 |
 | FR-16 结构坍塌 | 已完成（M5） | `hardcore.ts`：岩柱 140 耐久，打断后 0.6s 预警 → 塌落 45 伤害，r 缩为碎块、硬度归零（弹道可穿过），首次提示 |
-| FR-17 物理机关 | 已完成（M5，除锁链） | `hardcore.ts` + `props.ts`：压力板（重物/箱子/玩家）、摆锤（单摆阻尼 + 撞击）、可推爆桶（推动 200px → 2.2s 引信 → 160 半径爆炸）；锁链未做 |
-| FR-18 局部布娃娃 | 未开始 | P2 Backlog |
-| FR-33 浮力 | 部分完成（M5 补强） | 熔岩内 `envSlow=0.65`（-35%），离开恢复；“下沉 40%”的垂直表现未做 |
+| FR-17 物理机关 | 已完成 | `hardcore.ts` + `props.ts`：压力板（重物/箱子/玩家）、摆锤（单摆阻尼 + 撞击）、可推爆桶（推动 200px → 2.2s 引信 → 160 半径爆炸）；锁链（试验场 1350,400：缠住 2s、移速 0.2、链长限制、受伤/闪避打断、3s 冷却） |
+| FR-18 局部布娃娃 | 已完成 | `death-hooks.ts` 死亡回调 + `hardcore.ts`：小型敌人（非 Boss、半径 ≤30）死亡生成刚体，速度阻尼/边界反弹/旋转，2.4s 生命周期，同屏 ≤8 具超限淘汰最旧；`PropsView` 绘制 |
+| FR-33 浮力 | 已完成 | 熔岩内 `envSlow=0.65`（-35%），离开恢复；`buoyancySinkOf` 返回下沉标记，`renderer.ts` 对熔岩中玩家 y 偏移 +5px 表现半浮下沉 |
 | FR-34 撬棍杠杆 | 已完成（M5） | `interactHardcoreProp`：右侧（支点靠重物）0.18×体力，左侧 0.32×体力（差 ≈78% ≥40%），1.2s 撬动 |
 | FR-35 滑轮 | 已完成（M5） | 动滑轮 1.5s 拉绳后吊灯砸落 140 半径 60 伤害 |
 | FR-39 弹簧板 | 已完成（M5） | 站上 0.5s 蓄力，v₀=√(2·g·300)，g=1400，顶点 ≈300px，落地可再蓄力 |
 | FR-54 静电蓄能 | 已完成（M5） | 移动累计 6s 蓄满，开火时 `damageMult×1.4` 持续 0.6s |
-| FR-55 声呐脉冲 | 未开始 | P2 Backlog |
+| FR-55 声呐脉冲 | 已完成 | `triggerSonar`（无闸刀/机关可交互时按交互键触发）：持续 2s、冷却 8s；`PropsView` 画扩散环 + 范围内障碍轮廓 + 移动速度 >30 的敌人（静止敌人不显示） |
 | 新增机关渲染 | 已完成（M5） | `render/terrain-view.ts` PropsView 补画弹簧/爆桶/压力板/摆锤/撬棍/滑轮/碎块 |
-| 硬核层测试 | 已完成 | `server/test/hardcore.test.mjs` 7 例（弹簧、坍塌、爆桶、压力板、撬棍、滑轮、静电）|
+| 硬核层测试 | 已完成 | `server/test/hardcore.test.mjs` 7 例 + `server/test/backlog.test.mjs` 4 例（布娃娃、声呐、锁链、尖刺）|
 
 实现路线与本文档 v0.2 推荐的 Planck.js 不同：全部实体是圆、必须与主机权威 60Hz 逻辑步一致，故采用零依赖的圆体内核，参数与验收口径不变。实测：24 敌同点 240 步后最大重叠 0px；40px/80px 单帧位移均正确命中；玩家在人群中被顶开约 50px 而非被压住。
 
@@ -328,4 +328,9 @@ FR-43 是这批评审里最容易被砍、但最该保留的一条：没有它�
 - `src/shared/sim/props.ts`：`PropKind` 扩展 `spring / barrel / plate / pendulum / crowbar / pulley / debris`；`createProps()` 在基地东侧试验场追加 6 个机关；`resolvePropContacts` 中机关不可碰撞（除可推的 barrel），推箱逻辑支持爆桶行程统计；`toggleLever` 找不到闸刀时回退到 `interactHardcoreProp`。
 - `src/shared/sim/systems/projectiles.ts`：弹体撞击岩柱时调用 `damagePillar` 累计结构伤害。
 - `src/shared/index.ts` 导出硬核层 API 供服务端/测试使用。
-- 遗留：FR-18 布娃娃、FR-55 声呐、FR-17 锁链、FR-33 垂直下沉视觉；以上记为下一批 Backlog。
+- 遗留：无。原 Backlog（FR-18 布娃娃、FR-55 声呐、FR-17 锁链、FR-33 垂直下沉视觉、FR-31 尖刺）已在 v2.0.0 补齐：
+  - `src/shared/sim/death-hooks.ts`：敌人死亡回调（避免 damage ↔ hardcore 循环依赖）；
+  - `hardcore.ts`：`ragdollsOf`（≤8 具、2.4s 淡出）、`triggerSonar` / `sonarPulseOf`（2s 持续 / 8s 冷却）、`chainOf`（2s、3s 冷却）、尖刺伤害（×2）、`buoyancySinkOf`；
+  - `props.ts`：新增 `chain`（1350,400）、`spike`（1320,320），无目标交互回退到声呐；
+  - `render/terrain-view.ts` PropsView：绘制锁链/尖刺/布娃娃/声呐环；`render/renderer.ts`：跳跃升空与浮力下沉偏移；
+  - `server/test/backlog.test.mjs` 4 例。

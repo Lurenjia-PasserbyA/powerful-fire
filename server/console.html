@@ -91,6 +91,24 @@ tr:last-child td{border-bottom:0}
     </table></div>
   </div>
 
+  <div class="section">
+    <h2>// V3 ROOMS（权威房间 · 30Hz tick）</h2>
+    <div class="panel"><table>
+      <thead><tr><th>ROOM</th><th>PLAYERS</th><th>HOST</th><th>WAVE / TICK</th><th></th></tr></thead>
+      <tbody id="v3Rows"><tr><td colspan="5" class="empty">暂无 v3 房间</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <div class="section">
+    <h2>// ADMIN</h2>
+    <div class="panel" style="padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="bcast" placeholder="向所有 v3 房间广播…" style="flex:1;min-width:200px">
+      <button class="primary" id="sendBcast">广播</button>
+      <span class="tag" id="tickInfo">tick --</span>
+    </div>
+    <div class="panel" style="margin-top:10px"><canvas id="tickChart" style="display:block;width:100%;height:90px"></canvas></div>
+  </div>
+
   <div class="section layout">
     <div>
       <h2>// EVENT LOG</h2>
@@ -149,6 +167,17 @@ tr:last-child td{border-bottom:0}
       '<b>token</b><span>' + (s.tokenRequired ? 'required' : 'loopback only') + '</span>' +
       '<b>max players</b><span>' + esc(s.maxPlayers) + '</span>' +
       '<b>static</b><span>' + esc(s.staticDir || 'disabled') + '</span>';
+    const v3 = (s.v3 && s.v3.rooms) || [];
+    if (!v3.length) { $('v3Rows').innerHTML = '<tr><td colspan="5" class="empty">暂无 v3 房间</td></tr>'; }
+    else {
+      $('v3Rows').innerHTML = v3.map((r) => {
+        const names = (r.names || []).map((n) => '<button class="danger" data-kick="' + esc(r.code) + '|' + esc(n) + '" title="踢出">' + esc(n) + ' ✕</button>').join(' ') || '-';
+        return '<tr><td class="code">' + esc(r.code) + '</td><td>' + r.online + ' 在线 / ' + r.players + ' / ' + r.maxPlayers + '<br>' +
+          '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">' + names + '</div></td><td>' + esc(r.host || '-') +
+          '</td><td>W' + esc(r.wave) + ' / T' + esc(r.tick) + (r.paused ? ' <span class="tag warn">PAUSED</span>' : '') +
+          '</td><td><button class="danger" data-v3close="' + esc(r.code) + '">关闭</button></td></tr>';
+      }).join('');
+    }
     const rows = s.rooms || [];
     if (!rows.length) { $('roomRows').innerHTML = '<tr><td colspan="7" class="empty">暂无房间</td></tr>'; return; }
     $('roomRows').innerHTML = rows.map((r) => {
@@ -165,10 +194,31 @@ tr:last-child td{border-bottom:0}
       return '<div class="log-row"><time>' + t + '</time><em>' + esc(e.room || e.type) + '</em><span>' + esc(e.message) + '</span></div>';
     }).join('');
   }
+  function drawTick(samples, m) {
+    const c = $('tickChart');
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth || 600, h = 90;
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#0d0c13'; g.fillRect(0, 0, w, h);
+    const data = samples || [];
+    const max = Math.max(1, ...data) * 1.15;
+    g.strokeStyle = '#2c2638'; g.beginPath(); g.moveTo(0, h - 1); g.lineTo(w, h - 1); g.stroke();
+    if (data.length > 1) {
+      g.strokeStyle = '#5ef2ff'; g.lineWidth = 1.5; g.beginPath();
+      data.forEach((v, i) => { const x = (i / (data.length - 1)) * w, y = h - (v / max) * (h - 8) - 4; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke();
+    }
+    $('tickInfo').textContent = m ? 'tick P50 ' + m.tickP50Ms + 'ms · P95 ' + m.tickP95Ms + 'ms · 快照 ' + m.snapshotBytesPerSec + 'B/s' : 'tick --';
+  }
   async function refresh() {
     try {
-      const [s, e] = await Promise.all([api('/api/admin/status'), api('/api/admin/events')]);
+      const [s, e, mx] = await Promise.all([api('/api/admin/status'), api('/api/admin/events'), api('/api/admin/metrics').catch(() => null)]);
       renderStatus(s); renderLog(e.events || []); setLink(true);
+      if (mx) drawTick(mx.tickSamples, mx.metrics);
     } catch (error) { setLink(false); if (error.message !== 'unauthorized') toast('控制台连接失败: ' + error.message); }
   }
   function schedule() { clearInterval(timer); if (auto) timer = setInterval(refresh, 2000); }
@@ -182,6 +232,26 @@ tr:last-child td{border-bottom:0}
     try { await api('/api/admin/rooms/' + encodeURIComponent(code) + '/close', { method: 'POST' }); toast('已关闭 ' + code); refresh(); }
     catch (error) { toast('关闭失败: ' + error.message); }
   });
+  $('v3Rows').addEventListener('click', async (event) => {
+    const close = event.target?.dataset?.v3close;
+    const kick = event.target?.dataset?.kick;
+    if (close) {
+      if (!confirm('关闭 v3 房间 ' + close + '？')) return;
+      try { await api('/api/admin/v3/rooms/' + encodeURIComponent(close) + '/close', { method: 'POST' }); toast('已关闭 ' + close); refresh(); }
+      catch (error) { toast('关闭失败: ' + error.message); }
+    } else if (kick) {
+      const [code, name] = kick.split('|');
+      if (!confirm('将 ' + name + ' 踢出房间 ' + code + '？')) return;
+      try { await api('/api/admin/v3/rooms/' + encodeURIComponent(code) + '/kick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); toast('已踢出 ' + name); refresh(); }
+      catch (error) { toast('踢出失败: ' + error.message); }
+    }
+  });
+  $('sendBcast').onclick = async () => {
+    const text = $('bcast').value.trim();
+    if (!text) return;
+    try { const r = await api('/api/admin/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }); toast('已广播到 ' + r.rooms + ' 个房间'); $('bcast').value = ''; }
+    catch (error) { toast('广播失败: ' + error.message); }
+  };
   $('clock').textContent = new Date().toLocaleString('zh-CN', { hour12: false });
   refresh(); schedule();
 })();

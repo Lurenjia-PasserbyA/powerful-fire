@@ -115,7 +115,7 @@ export function createStartMenu(host: HTMLElement, options: StartMenuOptions): S
               <li>房主从本机打开游戏并创建房间</li>
               <li>队友填写同一地址与房间码加入</li>
             </ol>
-            <p>协议 v2 · 房主权威 · 2–4 人</p>
+            <p>协议 v3 · 权威服务端 · 2–4 人</p>
           </div>
         </div>
       </section>

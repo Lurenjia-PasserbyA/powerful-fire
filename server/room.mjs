@@ -122,6 +122,21 @@ function clamp(value, min, max) {
   return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : 0;
 }
 
+function logEvent(level, room, event, extra = {}) {
+  if (process.env.PF_LOG === 'silent' || process.env.PF_LOG === '0') return;
+  if (level === 'debug' && process.env.PF_LOG !== 'debug') return;
+  try {
+    process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, room, event, ...extra }) + '\n');
+  } catch { /* ignore */ }
+}
+
+function percentile(samples, p) {
+  if (!samples.length) return 0;
+  const sorted = [...samples].sort((a, b) => a - b);
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[index] ?? 0;
+}
+
 let roomSeq = 0;
 function makeRoomCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -622,7 +637,9 @@ export class AuthoritativeRoom {
       if (!record.connected || !record.socket) continue;
       const full = !this.prevSnapshots.has(record.id);
       const snapshot = this.buildSnapshot(record, full);
-      this.sendRaw(record, net.encodeSnapshot(snapshot));
+      const bytes = net.encodeSnapshot(snapshot);
+      this.manager?.noteSnapshotBytes?.(bytes.length);
+      this.sendRaw(record, bytes);
     }
   }
 
@@ -720,6 +737,7 @@ export class AuthoritativeRoom {
     if (this.closed) return;
     this.save();
     this.closed = true;
+    logEvent('info', this.code, 'room_close', { tick: this.tick, players: this.players.size });
     for (const record of this.players.values()) {
       if (record.socket) { try { record.socket.close(1001, 'room-closed'); } catch { /* ignore */ } }
     }
@@ -735,6 +753,86 @@ export class RoomManager {
     this.defaultMaxPlayers = clamp(options.defaultMaxPlayers ?? 4, 2, ROOM_CAP);
     this.timer = null;
     this.startedAt = Date.now();
+    this.metrics = {
+      tickSamples: [],
+      lastTickAt: 0,
+      snapshotBytes: 0,
+      connects: 0,
+      disconnects: 0,
+      rejects: 0,
+      roomsClosed: 0,
+      kicked: 0,
+    };
+  }
+
+  noteSnapshotBytes(bytes) {
+    this.metrics.snapshotBytes += bytes;
+  }
+
+  metricsSnapshot() {
+    const m = this.metrics;
+    const elapsedSec = Math.max(1, (Date.now() - this.startedAt) / 1000);
+    return {
+      uptimeSec: elapsedSec,
+      rooms: this.rooms.size,
+      ...this.stats(),
+      tickP50Ms: Number(percentile(m.tickSamples, 50).toFixed(3)),
+      tickP95Ms: Number(percentile(m.tickSamples, 95).toFixed(3)),
+      tickAgeMs: m.lastTickAt ? Date.now() - m.lastTickAt : 0,
+      snapshotBytesPerSec: Math.round(m.snapshotBytes / elapsedSec),
+      connects: m.connects,
+      disconnects: m.disconnects,
+      rejects: m.rejects,
+      roomsClosed: m.roomsClosed,
+      kicked: m.kicked,
+    };
+  }
+
+  metricsText() {
+    const m = this.metricsSnapshot();
+    const lines = [
+      ['pf_uptime_seconds', m.uptimeSec, '服务运行时长'],
+      ['pf_rooms', m.rooms, '当前 v3 房间数'],
+      ['pf_players_online', m.players, '当前在线玩家数'],
+      ['pf_tick_ms_p50', m.tickP50Ms, '全部房间一次步进耗时 P50'],
+      ['pf_tick_ms_p95', m.tickP95Ms, '全部房间一次步进耗时 P95'],
+      ['pf_snapshot_bytes_per_sec', m.snapshotBytesPerSec, '快照编码字节/秒（全员合计）'],
+      ['pf_connections_total', m.connects, 'v3 成功握手连接数'],
+      ['pf_disconnects_total', m.disconnects, 'v3 断线次数'],
+      ['pf_rejects_total', m.rejects, 'v3 拒绝次数'],
+      ['pf_rooms_closed_total', m.roomsClosed, 'v3 房间关闭数'],
+      ['pf_memory_rss_bytes', process.memoryUsage().rss, '进程常驻内存'],
+    ];
+    let out = '';
+    for (const [name, value, help] of lines) {
+      out += `# HELP ${name} ${help}\n# TYPE ${name} ${name === 'pf_connections_total' || name === 'pf_disconnects_total' || name === 'pf_rejects_total' || name === 'pf_rooms_closed_total' ? 'counter' : 'gauge'}\n${name} ${value}\n`;
+    }
+    return out;
+  }
+
+  kick(code, name) {
+    const room = this.get(code);
+    if (!room) return { ok: false, error: 'room_not_found' };
+    const key = String(name ?? '').trim();
+    const target = key ? room.findPlayerByName(key) : null;
+    if (!target) return { ok: false, error: 'player_not_found' };
+    if (target.socket) { try { target.socket.close(4001, 'kicked'); } catch { /* ignore */ } }
+    room.removePlayer(target);
+    room.broadcastEvent({ kind: 'system', text: `${target.name} 被管理员移出房间` });
+    this.metrics.kicked += 1;
+    logEvent('info', room.code, 'room_kick', { name: target.name });
+    return { ok: true, room: room.code, name: target.name };
+  }
+
+  broadcast(text) {
+    const message = String(text ?? '').trim().slice(0, 200);
+    if (!message) return 0;
+    let count = 0;
+    for (const room of this.rooms.values()) {
+      room.broadcastEvent({ kind: 'system', text: `[管理员] ${message}` });
+      count += 1;
+    }
+    return count;
   }
 
   create(options = {}) {
@@ -755,7 +853,9 @@ export class RoomManager {
       resumeWindowMs: options.resumeWindowMs,
       emptyTtlMs: options.emptyTtlMs,
     });
+    room.manager = this;
     this.rooms.set(code, room);
+    logEvent('info', code, 'room_create', { seed: room.seed, maxPlayers: room.maxPlayers });
     return { ok: true, room };
   }
 
@@ -768,6 +868,7 @@ export class RoomManager {
     if (!room) return false;
     room.close();
     this.rooms.delete(room.code);
+    this.metrics.roomsClosed += 1;
     return true;
   }
 
@@ -780,6 +881,7 @@ export class RoomManager {
       online: [...room.players.values()].filter((rec) => rec.connected).length,
       maxPlayers: room.maxPlayers,
       host: room.hostRecord()?.name ?? null,
+      names: [...room.players.values()].map((rec) => rec.name),
       hasPassword: Boolean(room.password),
       paused: room.paused,
       wave: room.world.wave,
@@ -804,10 +906,18 @@ export class RoomManager {
       if (delta > 0.25) delta = 0.25;
       const steps = Math.max(1, Math.round(delta * TICK_HZ));
       const dt = delta / steps;
+      const t0 = performance.now();
       for (const room of [...this.rooms.values()]) {
         for (let i = 0; i < steps; i += 1) room.step(dt, now);
-        if (room.closed) this.rooms.delete(room.code);
+        if (room.closed) {
+          this.rooms.delete(room.code);
+          this.metrics.roomsClosed += 1;
+        }
       }
+      const cost = performance.now() - t0;
+      this.metrics.tickSamples.push(cost);
+      if (this.metrics.tickSamples.length > 600) this.metrics.tickSamples.shift();
+      this.metrics.lastTickAt = now;
     }, TICK_MS);
     if (this.timer.unref) this.timer.unref();
   }
@@ -835,8 +945,10 @@ export function attachV3(wss, manager) {
     let lastRefill = Date.now();
 
     const reject = (reason, message = '') => {
+      manager.metrics.rejects += 1;
+      logEvent('warn', room?.code ?? '-', 'v3_reject', { reason, message });
       try { ws.send(net.encodeReject(reason, message), { binary: true }); } catch { /* ignore */ }
-      try { ws.close(4000 + 0, reason); } catch { /* ignore */ }
+      try { ws.close(4000, reason); } catch { /* ignore */ }
     };
 
     const onMessage = (raw) => {
@@ -867,6 +979,8 @@ export function attachV3(wss, manager) {
           const joined = room.addPlayer({ name: msg.nickname, password: msg.password ?? '', socket: ws, ip: req?.socket?.remoteAddress ?? '' });
           if (!joined.ok) { reject(joined.reason, joined.message); closed = true; return; }
           record = joined.record;
+          manager.metrics.connects += 1;
+          logEvent('info', room.code, 'v3_join', { id: record.id, name: record.name, host: record.host });
           sendWelcome();
           room.sendEvent(record, { kind: 'notice', text: `欢迎来到房间 ${room.code}`, tone: 'info' });
           return;
@@ -882,6 +996,8 @@ export function attachV3(wss, manager) {
           if (!resumed.ok) { reject(resumed.reason, resumed.message); closed = true; return; }
           room = found;
           record = resumed.record;
+          manager.metrics.connects += 1;
+          logEvent('info', room.code, 'v3_resume', { id: record.id, name: record.name });
           record.lastSeq = Math.max(record.lastSeq, Number(msg.ackSeq) | 0);
           sendWelcome();
           // 补发全量快照
@@ -935,7 +1051,11 @@ export function attachV3(wss, manager) {
     ws.on('message', onMessage);
     ws.on('close', () => {
       closed = true;
-      if (room && record) room.detachPlayer(record, 'close');
+      if (room && record) {
+        manager.metrics.disconnects += 1;
+        logEvent('info', room.code, 'v3_leave', { id: record.id, name: record.name });
+        room.detachPlayer(record, 'close');
+      }
     });
     ws.on('error', () => {
       closed = true;

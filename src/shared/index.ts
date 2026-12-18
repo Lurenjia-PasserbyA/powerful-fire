@@ -7,7 +7,8 @@
  */
 export { createGameWorld, type GameWorld } from './sim/world';
 export { tickWorld } from './sim/tick';
-export { spawnPlayer, spawnRemotePlayer } from './sim/spawn';
+export { spawnPlayer, spawnRemotePlayer, spawnEnemy } from './sim/spawn';
+export { applyDamage, damagePlayer } from './sim/systems/damage';
 export { buildRegistry } from './skills/registry';
 export { enemyData } from './data/enemies';
 export { skills } from './data/skills';
@@ -43,7 +44,13 @@ export {
   isPropBroken,
   barrelTravelOf,
   setBarrelTravel,
+  buoyancySinkOf,
+  ragdollsOf,
+  sonarPulseOf,
+  triggerSonar,
+  chainOf,
 } from './sim/hardcore';
+export type { Ragdoll } from './sim/hardcore';
 
 /** Education Edition：知识卡与实验任务（纯数据 + 纯检查函数）。 */
 export { KNOWLEDGE, KNOWLEDGE_BY_ID } from './education/knowledge';

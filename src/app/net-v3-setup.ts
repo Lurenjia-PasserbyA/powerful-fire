@@ -330,7 +330,8 @@ function createChat(hudRoot: HTMLElement): {
 export async function setupNetV3(world: GameWorld, layers: RenderLayers, hudRoot: HTMLElement): Promise<NetRuntime | null> {
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('net') ?? '';
-  if (mode !== 'join' && mode !== 'client' && mode !== 'server') return null;
+  if (mode !== 'join' && mode !== 'client' && mode !== 'server' && mode !== 'host') return null;
+  const isHosting = mode === 'host' || mode === 'server';
   const room = (params.get('room') ?? 'PF').toUpperCase().slice(0, 8);
   const name = (params.get('name') ?? 'Player').slice(0, 16);
   const password = params.get('password') ?? '';
@@ -346,7 +347,27 @@ export async function setupNetV3(world: GameWorld, layers: RenderLayers, hudRoot
 
   // 房间码可以省略：自动在服务器上建一个公开房再进（方便快速开黑）
   let roomCode = room;
-  if (params.get('create') === '1' || !params.get('room')) {
+  if (isHosting) {
+    // 开服模式：在外部服务器上新建同名世界；若已存在则直接加入
+    try {
+      const response = await fetch(`${httpBase}/api/v3/rooms`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          code: roomCode,
+          seed: Number(params.get('seed')) || undefined,
+          maxPlayers: Number(params.get('max')) || undefined,
+          password: password || undefined,
+        }),
+      });
+      const info = (await response.json()) as { code?: string; error?: string };
+      if (response.ok && info.code) roomCode = info.code;
+      else if (info.error !== 'room_exists') throw new Error(info.error ?? '建房失败');
+    } catch (error) {
+      window.alert(`建房失败：${(error as Error).message}`);
+      return null;
+    }
+  } else if (params.get('create') === '1' || !params.get('room')) {
     try {
       const response = await fetch(`${httpBase}/api/v3/rooms`, {
         method: 'POST',

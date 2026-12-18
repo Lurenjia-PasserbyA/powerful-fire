@@ -4,6 +4,7 @@ import { applyDamage, damagePlayer } from './systems/damage';
 import { sendNotice } from './systems/notice';
 import { biomeAt, hazardsOf } from '../data/biomes';
 import { controlInput } from './player-input';
+import { onEnemyDeath } from './death-hooks';
 
 /**
  * 硬核物理层（M5）：PRD-PHYSICS 第 20 章 P2 条目中不依赖新输入通道的部分。
@@ -35,8 +36,57 @@ export interface HardcoreState {
   staticCharge: Map<EntityId, number>;
   staticReady: Set<EntityId>;
   staticBuff: Map<EntityId, { until: number }>;
-  sonar: Map<EntityId, { until: number; next: number }>;
+  sonar: Map<EntityId, { until: number; next: number; x: number; y: number }>;
+  ragdolls: Ragdoll[];
+  chained: Map<EntityId, { propId: number; until: number; hpAt: number }>;
+  chainFree: Map<EntityId, number>;
+  spikeCooldown: Map<EntityId, number>;
 }
+
+export interface Ragdoll {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  life: number;
+  maxLife: number;
+  radius: number;
+}
+
+const RAGDOLL_MAX = 8;
+const RAGDOLL_LIFE = 2.4;
+const CHAIN_DURATION = 2;
+const CHAIN_COOLDOWN = 3;
+const SPIKE_COOLDOWN = 0.6;
+const SPIKE_DAMAGE = 14;
+const SPIKE_SCALE = 2;
+const SONAR_DURATION = 2;
+const SONAR_COOLDOWN = 8;
+const SONAR_RADIUS = 620;
+
+onEnemyDeath((world, id, x, y, _type, radius, boss) => {
+  if (boss || radius > 30) return;
+  const state = hardcoreState(world);
+  const vel = world.velocities.get(id);
+  let vx = vel?.x ?? 0;
+  let vy = vel?.y ?? 0;
+  if (Math.hypot(vx, vy) < 20) {
+    const angle = world.rng.float(0, Math.PI * 2);
+    vx = Math.cos(angle) * 140;
+    vy = Math.sin(angle) * 140;
+  }
+  state.ragdolls.push({
+    x, y, vx, vy,
+    angle: world.transforms.get(id)?.angle ?? 0,
+    spin: world.rng.float(-5, 5) || 3,
+    life: RAGDOLL_LIFE,
+    maxLife: RAGDOLL_LIFE,
+    radius,
+  });
+  while (state.ragdolls.length > RAGDOLL_MAX) state.ragdolls.shift();
+});
 
 const states = new WeakMap<GameWorld, HardcoreState>();
 
@@ -63,6 +113,10 @@ export function hardcoreState(world: GameWorld): HardcoreState {
       staticReady: new Set(),
       staticBuff: new Map(),
       sonar: new Map(),
+      ragdolls: [],
+      chained: new Map(),
+      chainFree: new Map(),
+      spikeCooldown: new Map(),
     };
     states.set(world, state);
   }
@@ -201,6 +255,46 @@ export function jumpHeightOf(world: GameWorld, id: EntityId): number {
 /** 供渲染层查询摆锤角度。 */
 export function pendulumAngleOf(world: GameWorld, propId: number): number {
   return hardcoreState(world).pendulum.get(propId)?.angle ?? 0;
+}
+
+/** 熔岩浮力的垂直下沉量（0..1），供渲染层把身体往下沉一点表现半浮。 */
+export function buoyancySinkOf(world: GameWorld, id: EntityId): number {
+  return hardcoreState(world).buoyant.has(id) ? 1 : 0;
+}
+
+export function ragdollsOf(world: GameWorld): Ragdoll[] {
+  return hardcoreState(world).ragdolls;
+}
+
+/** 声呐脉冲：持续 2s、冷却 8s；返回当前正在扩散的波前进度（0..1）。 */
+export function sonarPulseOf(world: GameWorld, id: EntityId): { x: number; y: number; progress: number; radius: number } | null {
+  const state = hardcoreState(world);
+  const pulse = state.sonar.get(id);
+  if (!pulse || state.time >= pulse.until) return null;
+  const progress = 1 - (pulse.until - state.time) / SONAR_DURATION;
+  return { x: pulse.x, y: pulse.y, progress, radius: SONAR_RADIUS };
+}
+
+export function chainOf(world: GameWorld, id: EntityId): { propId: number; until: number } | null {
+  const state = hardcoreState(world);
+  const item = state.chained.get(id);
+  if (!item) return null;
+  return { propId: item.propId, until: item.until };
+}
+
+export function triggerSonar(world: GameWorld, playerId: EntityId): boolean {
+  const t = world.transforms.get(playerId);
+  if (!t) return false;
+  const state = hardcoreState(world);
+  const current = state.sonar.get(playerId);
+  if (current && state.time < current.next) {
+    sendNotice(world, `声呐冷却中：还有 ${Math.ceil(current.next - state.time)} 秒`, 'info');
+    return true;
+  }
+  state.sonar.set(playerId, { until: state.time + SONAR_DURATION, next: state.time + SONAR_COOLDOWN, x: t.x, y: t.y });
+  sendNotice(world, '声呐脉冲：2 秒内显示周围障碍轮廓（静止的敌人不会被探测到）', 'info');
+  firstTime(world, 'sonar', '声呐：障碍物与移动中的敌人会反射声波，静止的敌人不可见');
+  return true;
 }
 
 export function hardcoreSystem(world: GameWorld, dt: number): void {
@@ -424,8 +518,99 @@ export function hardcoreSystem(world: GameWorld, dt: number): void {
     if (player) player.damageMult /= STATIC_BUFF;
   }
 
+  // ---- FR-18 局部布娃娃：小型敌人死亡后刚体化（同屏 ≤8 具，超限淘汰最旧） ----
+  for (let i = state.ragdolls.length - 1; i >= 0; i -= 1) {
+    const rag = state.ragdolls[i];
+    if (!rag) continue;
+    rag.life -= dt;
+    if (rag.life <= 0) { state.ragdolls.splice(i, 1); continue; }
+    rag.x += rag.vx * dt;
+    rag.y += rag.vy * dt;
+    const damp = Math.exp(-4 * dt);
+    rag.vx *= damp;
+    rag.vy *= damp;
+    rag.spin *= damp;
+    rag.angle += rag.spin * dt;
+    const bounds = world.bounds;
+    if (bounds) {
+      if (rag.x < rag.radius) { rag.x = rag.radius; rag.vx = Math.abs(rag.vx) * 0.5; }
+      if (rag.x > bounds.x - rag.radius) { rag.x = bounds.x - rag.radius; rag.vx = -Math.abs(rag.vx) * 0.5; }
+      if (rag.y < rag.radius) { rag.y = rag.radius; rag.vy = Math.abs(rag.vy) * 0.5; }
+      if (rag.y > bounds.y - rag.radius) { rag.y = bounds.y - rag.radius; rag.vy = -Math.abs(rag.vy) * 0.5; }
+    }
+  }
+
+  // ---- FR-17 锁链：缠住玩家 ≤2s，限制移动；受到伤害或闪避可提前打断 ----
+  for (const prop of world.props) {
+    if (prop.kind !== 'chain' || prop.on) continue;
+    for (const id of players.keys()) {
+      if (state.chained.has(id)) continue;
+      if ((state.chainFree.get(id) ?? 0) > state.time) continue;
+      const t = world.transforms.get(id);
+      const player = players.get(id);
+      if (!t || !player || player.hp <= 0) continue;
+      if (Math.hypot(t.x - prop.x, t.y - prop.y) > prop.r + 16) continue;
+      state.chained.set(id, { propId: prop.id, until: state.time + CHAIN_DURATION, hpAt: player.hp });
+      if (id === world.playerId) sendNotice(world, '被锁链缠住了！2 秒内受伤或闪避可挣脱', 'warn');
+      firstTime(world, 'chain', '锁链：缠住后 2 秒内难以移动，受到伤害或闪避可以打断');
+    }
+  }
+  for (const [id, chain] of [...state.chained]) {
+    const player = players.get(id);
+    const prop = world.props.find((p) => p.id === chain.propId);
+    if (!player || player.hp <= 0 || !prop || prop.on) {
+      state.chained.delete(id);
+      continue;
+    }
+    const broke = player.hp < chain.hpAt - 0.5 || player.invulnerable > 0.05;
+    if (broke || state.time >= chain.until) {
+      state.chained.delete(id);
+      state.chainFree.set(id, state.time + CHAIN_COOLDOWN);
+      if (broke && id === world.playerId) sendNotice(world, '挣脱了锁链！', 'info');
+      continue;
+    }
+    player.envSlow = Math.min(player.envSlow, 0.2);
+    const t = world.transforms.get(id);
+    if (t) {
+      const maxLen = prop.r + 90;
+      const dx = t.x - prop.x;
+      const dy = t.y - prop.y;
+      const d = Math.hypot(dx, dy);
+      if (d > maxLen && d > 0.001) {
+        t.x = prop.x + (dx / d) * maxLen;
+        t.y = prop.y + (dy / d) * maxLen;
+      }
+    }
+  }
+
+  // ---- FR-31 尖刺：接触面积小压强大，伤害为普通接触的 2 倍 ----
+  for (const prop of world.props) {
+    if (prop.kind !== 'spike') continue;
+    for (const id of world.ecs.ids()) {
+      const t = world.transforms.get(id);
+      const m = world.movements.get(id);
+      if (!t || !m) continue;
+      if (Math.hypot(t.x - prop.x, t.y - prop.y) > prop.r + m.radius * 0.7) continue;
+      if ((state.spikeCooldown.get(id) ?? 0) > state.time) continue;
+      state.spikeCooldown.set(id, state.time + SPIKE_COOLDOWN);
+      const damage = SPIKE_DAMAGE * SPIKE_SCALE;
+      if (players.has(id)) damagePlayer(world, damage, id);
+      else applyDamage(world, id, damage, { kind: 'hit', silent: true });
+      firstTime(world, 'spike', '压强 p = F / S：尖刺接触面积小，同样的力伤害翻倍');
+    }
+  }
+
+  // 声呐脉冲生命周期：持续 2s 后不再显示，冷却 8s 结束后清理记录
+  for (const [id, pulse] of [...state.sonar]) {
+    if (state.time >= pulse.next) state.sonar.delete(id);
+  }
+
   // 清理已不存在玩家的状态
   for (const id of [...state.staticCharge.keys()]) if (!players.has(id)) state.staticCharge.delete(id);
   for (const id of [...state.staticReady]) if (!players.has(id)) state.staticReady.delete(id);
   for (const id of [...state.buoyant]) if (!players.has(id)) state.buoyant.delete(id);
+  for (const id of [...state.chained.keys()]) if (!players.has(id)) state.chained.delete(id);
+  for (const id of [...state.chainFree.keys()]) if (!players.has(id)) state.chainFree.delete(id);
+  for (const id of [...state.spikeCooldown.keys()]) if (!world.ecs.isAlive?.(id) && !players.has(id)) state.spikeCooldown.delete(id);
+  for (const id of [...state.sonar.keys()]) if (!players.has(id)) state.sonar.delete(id);
 }

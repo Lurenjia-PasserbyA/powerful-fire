@@ -1,2 +1,2 @@
 /** 单一版本来源：开始菜单、设置页与联机面板都读这里，避免各处硬编码漂移。 */
-export const VERSION = '1.7.0';
+export const VERSION = '2.0.0';

@@ -296,7 +296,7 @@ export function createPfServer(overrides = {}) {
 
   record('server', `server v${cfg.version} started · gui=${cfg.gui ? 'on' : 'off'}`);
 
-  const httpServer = http.createServer((req, res) => {
+  const httpServer = http.createServer(async (req, res) => {
     const headers = cors(cfg);
     if (req.method === 'OPTIONS') {
       res.writeHead(204, headers);
@@ -308,16 +308,29 @@ export function createPfServer(overrides = {}) {
     const pathname = url.pathname;
 
     if (pathname === '/health') {
-      json(res, 200, {
-        ok: true,
+      const deep = url.searchParams.get('deep') === '1';
+      const m = v3.metricsSnapshot();
+      const stalled = deep && m.tickAgeMs > 2000;
+      json(res, stalled ? 503 : 200, {
+        ok: !stalled,
         name: 'powerful-fire-server',
         version: cfg.version,
         protocol: cfg.protocol,
         uptimeMs: Date.now() - startedAt,
         rooms: registry.stats().rooms,
         players: registry.stats().players,
+        v3Rooms: m.rooms,
+        v3Players: m.players,
+        tickAgeMs: m.tickAgeMs,
         region: cfg.region,
+        ...(stalled ? { error: 'tick_stalled' } : {}),
       }, headers);
+      return;
+    }
+
+    if (pathname === '/metrics') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', ...headers });
+      res.end(v3.metricsText());
       return;
     }
 
@@ -345,6 +358,8 @@ export function createPfServer(overrides = {}) {
         version: cfg.version,
         region: cfg.region,
         ws: externalWsUrl(req, cfg),
+        v3: true,
+        wsV3: externalWsUrl(req, cfg).replace(/\/ws$/, '') + '/ws/v3',
         snapshotHz: 20,
         inputHz: 30,
       }, headers);
@@ -408,6 +423,7 @@ export function createPfServer(overrides = {}) {
         capacity: 1 + cfg.maxClients,
         version: cfg.version,
         official: true,
+        v3: true,
       };
       const advertised = cfg.advertise.map((item, index) => ({
         id: `peer-${index}`,
@@ -486,11 +502,56 @@ export function createPfServer(overrides = {}) {
           connections: visitor.total,
           currentConnections: wss.clients.size,
           rooms: registry.snapshot(),
+          v3: { rooms: v3.list(), metrics: v3.metricsSnapshot() },
         }, headers);
         return;
       }
       if (pathname === '/api/admin/events' && req.method === 'GET') {
         json(res, 200, { events }, headers);
+        return;
+      }
+      if (pathname === '/api/admin/metrics' && req.method === 'GET') {
+        json(res, 200, {
+          metrics: v3.metricsSnapshot(),
+          tickSamples: v3.metrics.tickSamples.slice(-120),
+        }, headers);
+        return;
+      }
+      const readJson = (req, res) => new Promise((resolve) => {
+        let raw = '';
+        req.on('data', (chunk) => {
+          raw += chunk;
+          if (raw.length > 16 * 1024) { raw = ''; req.destroy(); }
+        });
+        req.on('end', () => {
+          try { resolve(raw ? JSON.parse(raw) : {}); } catch { json(res, 400, { error: 'bad_json' }, headers); resolve(null); }
+        });
+      });
+      const v3Close = pathname.match(/^\/api\/admin\/v3\/rooms\/([^/]+)\/close$/);
+      if (v3Close && req.method === 'POST') {
+        const code = decodeURIComponent(v3Close[1]).toUpperCase();
+        if (!v3.destroy(code)) { json(res, 404, { error: 'room_not_found' }, headers); return; }
+        record('admin', 'v3 房间被控制台关闭', code);
+        json(res, 200, { ok: true, room: code }, headers);
+        return;
+      }
+      const v3Kick = pathname.match(/^\/api\/admin\/v3\/rooms\/([^/]+)\/kick$/);
+      if (v3Kick && req.method === 'POST') {
+        const code = decodeURIComponent(v3Kick[1]).toUpperCase();
+        const body = await readJson(req, res);
+        if (!body) return;
+        const result = v3.kick(code, body.name ?? body.player ?? body.id);
+        if (!result.ok) { json(res, 404, { error: result.error }, headers); return; }
+        record('admin', 'v3 玩家被踢出', `${result.room}/${result.name}`);
+        json(res, 200, { ok: true, room: result.room, name: result.name }, headers);
+        return;
+      }
+      if (pathname === '/api/admin/broadcast' && req.method === 'POST') {
+        const body = await readJson(req, res);
+        if (!body) return;
+        const rooms = v3.broadcast(body.text);
+        record('admin', '控制台广播', String(body.text ?? '').slice(0, 80));
+        json(res, 200, { ok: true, rooms }, headers);
         return;
       }
       const closeRoom = pathname.match(/^\/api\/admin\/rooms\/([^/]+)\/close$/);

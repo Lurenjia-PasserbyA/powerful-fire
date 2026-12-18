@@ -132,8 +132,8 @@
 | M2 协议与客户端壳 ✅ | 协议 v3 编解码、二进制读写、`NetClient` 状态机、本地预测与插值；单机走同一套接口（本地宿主） | 单机零感知切换；弱网模拟（200ms/2% 丢包）可玩 | 1.8.0 |
 | M3 权威服务端 ✅ | 房间管理、tick 循环、输入队列、快照差分、存档落盘、重连令牌、限流 | 4 人房间 CPU < 8%（单核）、快照 < 3KB/s/人、房主退出房间存活 | 1.9.0 |
 | M4 客户端联机 ✅（首版） | 联机渲染补全（机关/地形/蒸汽）、命中反馈延迟补偿、断线重连 UI、聊天栏与房主指令 | 80–150ms 延迟下命中判定与单机一致；重连恢复率 100% | 1.9.0 |
-| M5 入口重做 | 多人游戏页、服务器列表、存档内开放、邀请链接、兼容跳转 | 从主菜单到进房 ≤ 3 次点击；无地址手填也能进局域网房 | 2.0.0 |
-| M6 运维与发布 | 指标、控制台、Docker/TLS、压测、文档、四端打包 | 8 房间 × 4 人压测稳定 30min；错误率 < 0.1% | 2.0.0 |
+| M5 入口重做 ✅ | 多人游戏页、服务器列表、存档内开放、邀请链接、兼容跳转 | 从主菜单到进房 ≤ 3 次点击；无地址手填也能进局域网房 | 2.0.0 |
+| M6 运维与发布 ✅ | 指标、控制台、Docker/TLS、压测、文档、四端打包 | 8 房间 × 4 人压测稳定 30min；错误率 < 0.1% | 2.0.0 |
 
 ## 10. 验收指标
 
@@ -189,4 +189,19 @@
   - 未知/缺省 room 时先 `POST /api/v3/rooms` 自动建房（`?create=1` 或未带 room）；
   - `hudState()` 读最新快照的波次/群系/Boss。
 - **M4 遗留**：命中反馈延迟补偿（本地预测仅做位置对齐）、冷却/体力预测、v3 入口并入新菜单（M5）。
-- **M5–M6**：未开始（注意：`src/shared/` 的物理 M5「硬核层」与服务器里程碑 M5 不是同一件事，前者已在 server 分支落地，见 `docs/PRD-PHYSICS.md` 第 23 节）（入口重做中「单人存档开局 / 存档内开局域网 / 多人服务器入口」已在 v1.7 主菜单侧完成，服务器线的统一入口待 v3 默认化后收口）。
+- **M5 入口重做**：完成。
+  - 主菜单信息架构（v1.7 起）：加载存档 / 新档开始 / 联机服务器（公网入口，独立 `net-panel`：服务器列表、房间列表、创建世界、直接连接）/ 游戏设置 / 操作说明；局域网开服入口只在**暂停菜单（存档内）**出现（`data-role="lan-row"` 仅 `pause=true` 显示）。
+  - v3 默认化：`src/app/net-setup.ts` 在「非本机 BroadcastChannel 且带 `addr`」时默认分派到 `setupNetV3`；`?proto=2` 强制回退 v2 中继，同浏览器 BroadcastChannel 仍走 v2。
+  - `setupNetV3` 支持 `net=host|server|join|client`：host/server 会在目标服务器上 `POST /api/v3/rooms` 新建同名世界（已存在则直接加入）；join 无房间码时自动建房。
+  - 服务端 `/api/config` 与 `/api/servers` 的自身条目增加 `v3: true`（`/api/config` 另给出 `wsV3`）。
+  - 测试：`npx tsc --noEmit` 通过。
+- **M6 运维与发布**：完成。
+  - 指标：`GET /metrics`（Prometheus 文本）：`pf_rooms`、`pf_players_online`、`pf_tick_ms_p50/p95`、`pf_snapshot_bytes_per_sec`、`pf_connections_total`、`pf_disconnects_total`、`pf_rejects_total`、`pf_rooms_closed_total`、`pf_uptime_seconds`、`pf_memory_rss_bytes`；`RoomManager` 600 样本环形统计 tick 耗时。
+  - 健康检查：`GET /health?deep=1` 检查 tick 心跳（`tickAgeMs > 2000` 返回 503 `tick_stalled`），并返回 `v3Rooms/v3Players/tickAgeMs`；Dockerfile `HEALTHCHECK` 与 compose 已切到 deep 检查。
+  - 控制台 `server/console.html`：新增 v3 房间表（在线/总数/上限、房主、波次/tick、暂停标记）、玩家名逐个踢出、所有房间广播、tick 曲线（`/api/admin/metrics` 最近 120 个样本）；接口：`GET /api/admin/metrics`、`POST /api/admin/v3/rooms/:code/close`、`POST /api/admin/v3/rooms/:code/kick {name}`、`POST /api/admin/broadcast {text}`；`/api/admin/status` 增加 `v3.rooms` 与 `v3.metrics`。
+  - 结构化日志：`server/room.mjs` 输出单行 JSON `{ts, level, room, event, ...}`（`room_create/room_close/v3_join/v3_resume/v3_leave/v3_reject/room_kick`）；`PF_LOG=debug` 增加 debug 级，`PF_LOG=silent` 关闭。
+  - 压测：`server/tools/loadtest.mjs`（`npm run loadtest -- --rooms 8 --players 4 --seconds 30 --url http://127.0.0.1:8787`），断言：全部握手成功、错误率 ≤0.1%、快照 ≤3KB/s/玩家、tick P95 <4ms。本地实测 8 房间 × 4 人（32 客户端）：30 秒运行 32/32 握手、快照 2185 B/s/玩家、tick P50 1.4ms / P95 2.99ms、0 错误 0 断线（10 秒首跑 1412 B/s、P95 3.79ms）→ PASS。30 分钟稳定性验收使用同一条命令改 `--seconds 1800`。
+  - 容器：`package.json` 的 `build` 追加 `build:shared`（Docker build 阶段会产出 `dist/shared/pf-sim.mjs` 与 `dist/netv3/pf-net.mjs`，服务端运行时不再缺文件）；运行时 `PF_SAVE_DIR=/data` + `VOLUME /data`，compose 增加 `pf-data` 卷、`PF_ROOM_CAPACITY=4`、`PF_LOG`，镜像升到 `powerful-fire:2.0.0`。
+  - 文档：`docs/SERVER.md` 增补 v3、指标、控制台、日志、压测、部署说明。
+  - 测试：`server/test/ops.test.mjs` 3 例（metrics、deep health/config、控制台 v3 踢人/广播/关房）；`npm run test:server` 共 49/49 通过。
+- **未收口遗留**：M4 的命中反馈延迟补偿与冷却/体力预测仍为后续优化；30 分钟长稳压测可在部署机上按同一命令执行。

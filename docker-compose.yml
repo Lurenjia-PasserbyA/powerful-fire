@@ -1,7 +1,7 @@
 services:
   powerful-fire:
     build: .
-    image: powerful-fire:1.2.1
+    image: powerful-fire:2.0.0
     container_name: powerful-fire
     restart: unless-stopped
     ports:
@@ -15,7 +15,15 @@ services:
       PF_MAX_CLIENTS: "3"
       PF_ROOM_TTL_MS: "900000"
       PF_CORS_ORIGIN: "*"
+      PF_ROOM_CAPACITY: "4"
+      PF_SAVE_DIR: "/data"
+      PF_LOG: "${PF_LOG:-info}"
+    volumes:
+      - pf-data:/data
     deploy:
       resources:
         limits:
           memory: 512M
+
+volumes:
+  pf-data:

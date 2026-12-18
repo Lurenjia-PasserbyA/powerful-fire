@@ -1,20 +1,33 @@
-# Powerful Fire — v1.7.0（渲染后端 / 游戏设置 / 环境与机关 / 硬核物理 / 38 技能 / 16 敌人 / 局域网联机）
+# Powerful Fire — v2.0.0（权威联机服务器 v3 / 物理大成 / Education Edition / 渲染后端与游戏设置）
 
 [![CI](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/ci.yml)
 [![Release](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml/badge.svg)](https://github.com/Lurenjia-PasserbyA/powerful-fire/actions/workflows/release.yml)
 
 > 2D 俯视角火系动作 RPG，TypeScript strict + Pixi.js v8 + Vite + Tauri 2 桌面壳。
-> v1.7.0 把设置页推进到引擎层：**渲染后端可选（自动/WebGPU/WebGL/Canvas）、分辨率倍率、抗锯齿、渲染限帧、HUD 缩放、全屏、切后台自动暂停**。
-> v1.6.0 补齐**全局游戏设置页**：画面/音频/操作/手感/存档五个分页，画质档、粒子密度、震动与后坐倍率、准星、伤害数字、瞄准辅助、手感档与自伤都能实时调并落盘。
-> v1.5.0 补上 M3 环境层与 M4 机关层：**冰/泥/油地面、熔岩深浅、辐射热、油渍火线与蒸汽、可推铁箱、闸刀电路、电磁铁与电弧**。M1/M2 的物理内核见后面几节。
+> v2.0.0 是服务器线与物理/教育支线全部里程碑收口后的大版本：**协议 v3 权威服务端 + 客户端 v3 联机、运维指标/控制台/压测、硬核物理层与 P2 Backlog（布娃娃/声呐/锁链/尖刺/浮力下沉）、Education Edition 教育模式**。
+> 在线试玩：<https://lurenjia-passerbya.github.io/powerful-fire/>
 
-## 开发中（server / education 分支）：服务器线 + 物理大成版 + Education Edition
+## v2.0.0 更新：服务器线与物理大成版
 
-- **协议 v3 权威服务端**（`server/room.mjs`）：30Hz `tickWorld`、15Hz 增量快照、输入 seq 去重、存档 `rooms/<code>.json`（`SAVE_VERSION 4`）、60s `resume` 令牌、房主转移、`/pause /kick /seed /tp` 房主指令、120 msg/s 限流；`POST /api/v3/rooms` 建房、`GET /api/v3/rooms` 列表、`WS /ws/v3` 接入（旧 `/ws` v2 中继保留）。
-- **客户端 v3**（`src/app/net-v3-setup.ts`）：`?net=join&proto=3&addr=<http://host:port>&room=<CODE>&name=<昵称>` 进入；快照投影到本地世界复用现有渲染器；命令帧购买/升级/传送/装配；Enter 聊天栏；断线自动 `resume`。未带 `room` 时先自动建房。
-- **硬核物理 M5**（`src/shared/sim/hardcore.ts`）：岩柱结构坍塌（0.6s 预警 → 塌落）、弹簧板（蓄力 0.5s 弹起约 300px）、可推爆桶（200px 点燃引信）、压力板、摆锤、撬棍杠杆（支点档位体力差 ≈78%）、动滑轮吊灯、熔岩浮力减速 -35%、静电蓄能（6s 蓄满，下次开火 +40%）。
-- **Education Edition**（`docs/PRD-EDUCATION.md`，education 分支）：`?edu=1` 开启教育模式——19 张物理知识卡 + 实验任务（做出来即完成，无问答）+ HUD 实时物理量读数（v/Eₖ/静电荷/地面温度/串并联状态），按 `G` 打开图鉴。
-- 版本节奏：以上尚未合并进 `main`，待服务器 M5/M6 与 physics 全部里程碑收口后统一发大版本。
+**服务器线（`server/`，协议 v3，权威模拟）**
+
+- **权威房间**：30Hz `tickWorld`、15Hz 增量快照、输入 seq 去重与限流、`resume` 令牌重连（60s）、房主自动转移、空房 30min 回收、存档 `rooms/<code>.json`（`SAVE_VERSION 4`，60s/关房落盘）；房主指令 `/seed /pause /kick /tp`；传送 80% 体力 + 12s 冷却、回基地 3s 引导。
+- **接口**：`POST/GET /api/v3/rooms`、`WS /ws/v3`；`/api/config` 与 `/api/servers` 声明 `v3: true`。
+- **入口（M5）**：主菜单 加载存档 / 新档开始 / 联机服务器（公网或局域网服务器列表 → 房间列表 → 加入或创建世界）/ 游戏设置；局域网开服入口在**存档内的暂停菜单**。客户端连接外部服务器**默认走 v3**（`?proto=2` 可强制旧 v2 中继；同浏览器 BroadcastChannel 仍走 v2）。
+- **运维（M6）**：`/metrics`（Prometheus：房间、玩家、tick P50/P95、快照字节/秒、连接/断线/拒绝计数、内存）、`/health?deep=1`（tick 心跳 503 检查）、`/console`（v3 房间表、玩家踢出、全服广播、tick 曲线）、结构化 JSON 日志（`PF_LOG=info|debug|silent`）、压测脚本 `server/tools/loadtest.mjs`（8 房间 × 4 人：本地 30s 实测 32/32 握手、快照 2185 B/s/玩家、tick P95 2.99ms、0 错误）、Docker/compose（`PF_SAVE_DIR=/data`、`pf-data` 卷、deep 健康检查）与 systemd/Nginx TLS 文档。
+- 详见 `docs/PRD-SERVER.md`、`docs/PROTOCOL-v3.md`、`docs/SERVER.md`。
+
+**物理（`src/shared/sim/`）**
+
+- **硬核层 M5**：岩柱结构坍塌（0.6s 预警 → 塌落）、弹簧板（蓄力 0.5s 弹起约 300px）、可推爆桶（200px 点燃引信）、压力板、摆锤、撬棍杠杆（支点档位体力差 ≈78%）、动滑轮吊灯、熔岩浮力减速 -35%、静电蓄能（6s 蓄满，下次开火 +40%）。
+- **Backlog 补齐**：局部布娃娃（小型敌人死亡刚体化，同屏 ≤8 具，2.4s 淡出）、声呐脉冲（无目标交互触发，持续 2s / 冷却 8s，显示障碍轮廓与移动敌人，不显示静止敌人）、锁链（缠住 2s 限制移动，受伤/闪避打断，3s 冷却）、尖刺陷阱（压强小面积翻倍伤害）、熔岩浮力垂直下沉表现。
+- 详见 `docs/PRD-PHYSICS.md`。
+
+**Education Edition（`?edu=1`）**
+
+- 19 张物理知识卡 + 实验任务（做出来即完成，无问答）+ HUD 实时物理量读数（v/Eₖ/静电荷/地面温度/串并联状态），按 `G` 打开图鉴。详见 `docs/PRD-EDUCATION.md`。
+
+**测试**：`npm run test:server` 49/49 通过（含运维 3 例、物理 Backlog 4 例）；`npx tsc --noEmit`、`vite build` 通过。
 
 ## v1.7.0 更新：渲染与引擎设置
 

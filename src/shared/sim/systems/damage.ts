@@ -5,6 +5,7 @@ import type { EntityId, Vec2 } from '../../types';
 import type { GameWorld } from '../world';
 import type { DamageOptions } from './damage-types';
 import { isInBase } from '../base';
+import { emitEnemyDeath } from '../death-hooks';
 
 export type { DamageOptions } from './damage-types';
 
@@ -165,6 +166,7 @@ export function killEnemy(
     type: enemy?.type ?? 'ashwalker',
     boss: Boolean(data?.boss),
   });
+  emitEnemyDeath(world, id, transform.x, transform.y, enemy?.type ?? 'ashwalker', data?.radius ?? 16, Boolean(data?.boss));
   world.ecs.destroy(id);
 }
 

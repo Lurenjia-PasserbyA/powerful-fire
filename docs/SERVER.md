@@ -180,18 +180,82 @@ HTTPS 下客户端会自动把 `http(s)` 地址转成 `ws(s)`。
 - 服务器不存储任何玩家账号或存档；存档仍在客户端 IndexedDB。
 - 若需公网大厅，建议增加房间密码、举报与昵称过滤（当前版本仅基础清洗）。
 
+## v2.0.0：权威服务端（协议 v3）与运维
+
+### 接口
+
+| 路由 | 说明 |
+| --- | --- |
+| `POST /api/v3/rooms` | 建房 `{code?, seed?, maxPlayers?, password?}` → `{code, roomId, seed, maxPlayers, ws, protocol: 3}` |
+| `GET /api/v3/rooms` | v3 房间列表（含 `players/online/maxPlayers/host/names/wave/tick/paused`） |
+| `WS /ws/v3` | 协议 v3 二进制通道：hello → welcome → 30Hz 输入 / 15Hz 增量快照，`resume` 令牌重连 |
+| `GET /api/config` | 增加 `v3: true` 与 `wsV3` |
+| `GET /api/servers` | 自身条目带 `v3: true` |
+| `GET /health?deep=1` | tick 心跳检查（`tickAgeMs > 2000` → HTTP 503 `tick_stalled`），返回 `v3Rooms/v3Players/tickAgeMs` |
+| `GET /metrics` | Prometheus 文本指标（见下） |
+
+客户端默认走 v3：主菜单「联机服务器」→ 服务器列表/房间列表 → 加入或创建世界；`?proto=2` 可强制使用旧 v2 中继，同浏览器 BroadcastChannel（存档内局域网）保持 v2。
+
+### 指标（`/metrics`）
+
+`pf_rooms`、`pf_players_online`、`pf_tick_ms_p50`、`pf_tick_ms_p95`、`pf_snapshot_bytes_per_sec`、`pf_connections_total`、`pf_disconnects_total`、`pf_rejects_total`、`pf_rooms_closed_total`、`pf_uptime_seconds`、`pf_memory_rss_bytes`。tick 耗时取最近 600 次步进样本。
+
+### 环境变量（v2.0.0 新增/相关）
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `PF_SAVE_DIR` | `rooms` | v3 房间存档目录（`SAVE_VERSION 4`，60s 或关房时 tmp+rename 落盘）；`0` 关闭；容器内为 `/data` |
+| `PF_ROOM_CAPACITY` | `4` | v3 房间默认人数上限（2–8） |
+| `PF_LOG` | `info` | 结构化 JSON 行日志 `{ts, level, room, event, ...}`；`debug` 打开调试级，`silent`/`0` 关闭 |
+| `PF_CONSOLE_TOKEN` | 空 | 配置后控制台与 `/api/admin/*` 需要 `X-PF-Console-Token` 或 `?token=`；未配置时仅允许 loopback |
+| `PF_GUI` | `1` | 设为 `0` 关闭 `/console` 与 `/api/admin/*` |
+
+### 控制台（`/console`）
+
+- 概览卡：Uptime / Rooms / Players / Connections / Version；v2 房间表与事件日志。
+- **V3 ROOMS**：房间码、在线/总数/上限、房主、波次/tick、暂停标记；每个玩家名可点击**踢出**（`POST /api/admin/v3/rooms/:code/kick {name}`），整房**关闭**（`POST /api/admin/v3/rooms/:code/close`）。
+- **ADMIN**：向所有 v3 房间**广播**（`POST /api/admin/broadcast {text}`），tick 曲线（`GET /api/admin/metrics`，最近 120 样本）+ P50/P95/快照字节每秒读数。
+- 访问令牌保存在 `localStorage['pf-console-token']`，也可用 `?token=` 传入。
+
+### 压测
+
+```bash
+pnpm build:shared
+node server/index.mjs &                       # 或 docker compose up -d
+node server/tools/loadtest.mjs --rooms 8 --players 4 --seconds 30 --url http://127.0.0.1:8787
+```
+
+脚本用 `dist/netv3/pf-net.mjs` 起 8 房间 × 4 人（32 个机器人），30Hz 发送输入，统计握手错误、解码错误、断线、每玩家快照字节/秒与服务端 tick P50/P95。达标条件：全部握手、错误率 ≤ 0.1%、快照 ≤ 3072 B/s/玩家、tick P95 < 4ms；不达标退出码 1。
+
+本地实测（2026-12-18，单核容器，32 客户端）：30s → 32/32 握手、快照 2185 B/s/玩家（服务端合计 68.7 KB/s）、tick P50 1.40ms / P95 2.99ms、0 错误 0 断线 → PASS。1 小时级长稳：把 `--seconds` 改为 `3600` 运行（PRD 验收为 30min：`--seconds 1800`）。
+
+### Docker / Compose / systemd / Nginx
+
+- `Dockerfile`：`build` 阶段 `pnpm build`（含 `tsc --noEmit`、`vite build`、`build:shared`）产出前端 `dist/` 与共享包 `dist/shared/pf-sim.mjs`、`dist/netv3/pf-net.mjs`；运行时 `PF_SAVE_DIR=/data`（`VOLUME /data`，`USER node` 已 chown），`HEALTHCHECK` 访问 `/health?deep=1`。
+- `docker-compose.yml`：镜像 `powerful-fire:2.0.0`，数据卷 `pf-data:/data`，`PF_ROOM_CAPACITY=4`、`PF_LOG`，内存限制 512M；设置 `PF_CONSOLE_TOKEN` 后访问 `http://<host>:8787/console`。
+- `deploy/powerful-fire-server.service`：systemd 单元（`WorkingDirectory` 指向仓库，`ExecStart=/usr/bin/node server/index.mjs`），环境变量写入 `EnvironmentFile`。
+- Nginx TLS：沿用上文 `location /` 与 `location /ws`，**再增加一组 `/ws/v3` 升级配置**（`proxy_http_version 1.1`、`Upgrade/Connection` 头、`proxy_read_timeout 120s`）与 `/metrics` 仅内网可访问的限制建议。
+
+```nginx
+location /ws/v3 {
+  proxy_pass http://127.0.0.1:8787/ws/v3;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_read_timeout 120s;
+}
+```
+
 ## 测试
 
 ```bash
 pnpm test:server
 ```
 
-覆盖：健康检查/发现 API、房主+客机注册与双向转发、房间列表、容量上限、重连令牌恢复同一 client id。
+覆盖：健康检查/发现 API（v2）、房主+客机注册与双向转发、房间列表、容量上限、重连令牌；v3 房间权威模拟/指令/重连/存档/房间管理；硬核物理层与 Education；运维接口（`/metrics`、deep health、控制台 v3 踢人/广播/关房）；物理 Backlog（布娃娃、声呐、锁链、尖刺）。共 49 例。
 
 ## 后续路线
 
-1. 房间密码与好友邀请链接。
-2. Redis 房间索引 + 多区域大厅聚合。
-3. 可选 relay 侧快照广播（降低房主上行）。
-4. 专用进程托管无头模拟（服务器权威），替换浏览器房主。
-5. 指标导出（Prometheus `/metrics`）与结构化日志。
+1. Redis 房间索引 + 多区域大厅聚合（跨实例房间发现）。
+2. 客户端预测与命中反馈延迟补偿。
+3. 公共实例部署托管的运营工具（举报、封禁、昵称过滤）。

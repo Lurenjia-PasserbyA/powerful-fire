@@ -1,4 +1,5 @@
 import { lerp, lerpAngle } from '../shared/core/math';
+import { jumpHeightOf, buoyancySinkOf } from '../shared/sim/hardcore';
 import type { EntityId } from '../shared/types.ts';
 import type { GameWorld } from '../shared/sim/world';
 import { AimPreview } from './aim-preview';
@@ -36,7 +37,9 @@ export class WorldRenderer {
       const x = lerp(transform.prevX, transform.x, alpha);
       const y = lerp(transform.prevY, transform.y, alpha);
       const angle = lerpAngle(transform.prevAngle, transform.angle, alpha);
-      view.update(x, y, angle);
+      const lift = jumpHeightOf(world, id) * 0.35;
+      const sink = buoyancySinkOf(world, id) * 5;
+      view.update(x, y - lift + sink, angle);
 
       const aim = world.aims.get(id);
       if (aim) {
