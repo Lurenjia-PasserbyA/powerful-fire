@@ -13,6 +13,7 @@ import { spawnerSystem } from './systems/spawner';
 import { statusSystem } from './systems/status';
 import { terrainSystem } from './terrain';
 import { kineticContacts, propSystem, resolvePropContacts } from './props';
+import { hardcoreSystem } from './hardcore';
 
 /**
  * 单个逻辑步（固定 60Hz）的系统编排。所有顺序在此固定，保证可复现。
@@ -36,6 +37,7 @@ export function tickWorld(world: GameWorld, dt: number): void {
   biomeSystem(world, dt);
   terrainSystem(world, dt);
   propSystem(world, dt);
+  hardcoreSystem(world, dt);
   pickupSystem(world, dt);
   spawnerSystem(world, dt);
   world.timers.update(dt);

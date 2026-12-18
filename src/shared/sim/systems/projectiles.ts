@@ -6,6 +6,7 @@ import { applyRadialImpulse } from '../../physics/bodies';
 import { segmentCircleHit } from '../../physics/sweep';
 import { enemyData } from '../../data/enemies';
 import { igniteAt } from '../terrain';
+import { damagePillar } from '../hardcore';
 import type { Projectile } from '../runtime';
 
 /** 投射物：飞行、追踪、回旋、分裂、连锁与命中结算。 */
@@ -43,13 +44,15 @@ export function projectileSystem(world: GameWorld, dt: number): void {
       continue;
     }
 
-    // 掩体硬度：穿透力不足的弹被柱子/箱子挡下。
+    // 掩体硬度：穿透力不足的弹被柱子/箱子挡下；打到岩柱会累计结构伤害（FR-16）。
     for (const prop of world.props) {
-      if (prop.kind === 'lever' || prop.kind === 'electrode') continue;
+      if (prop.kind === 'lever' || prop.kind === 'electrode' || prop.kind === 'plate' || prop.kind === 'spring' ||
+        prop.kind === 'pendulum' || prop.kind === 'crowbar' || prop.kind === 'pulley' || prop.kind === 'debris') continue;
       if (p.penetration >= prop.hardness) continue;
       const propHit = segmentCircleHit(p.prevX, p.prevY, p.x, p.y, prop.x, prop.y, prop.r + p.radius);
       if (propHit === null) continue;
       world.bus.emit('fx:spark', { x: p.x, y: p.y, angle: p.angle + Math.PI, power: 1 });
+      if (prop.kind === 'pillar') damagePillar(world, prop.id, Math.max(1, p.damage));
       releaseProjectile(world, p);
       break;
     }

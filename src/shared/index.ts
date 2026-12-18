@@ -32,3 +32,15 @@ export {
 export { toggleLever, nearestLever } from './sim/props';
 export { isInBase } from './sim/base';
 export { controlInput, alivePlayers } from './sim/player-input';
+/** 硬核物理层（M5）：坍塌 / 弹簧 / 爆桶 / 撬棍 / 滑轮 / 浮力 / 静电。 */
+export {
+  hardcoreState,
+  hardcoreSystem,
+  jumpHeightOf,
+  pendulumAngleOf,
+  damagePillar,
+  interactHardcoreProp,
+  isPropBroken,
+  barrelTravelOf,
+  setBarrelTravel,
+} from './sim/hardcore';

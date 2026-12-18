@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { GameWorld } from '../shared/sim/world';
+import { pendulumAngleOf } from '../shared/sim/hardcore';
 import type { RenderLayers } from './layers';
 import { TERRAIN_CELL } from '../shared/sim/terrain';
 
@@ -99,9 +100,16 @@ export class PropsView {
     g.clear();
     for (const prop of world.props) {
       if (prop.kind === 'pillar') {
-        g.circle(prop.x, prop.y, prop.r).fill({ color: 0x2a2630, alpha: 0.95 });
-        g.circle(prop.x, prop.y, prop.r).stroke({ color: 0x7af5ff, alpha: 0.35, width: 2 });
-        g.circle(prop.x, prop.y, prop.r * 0.55).fill({ color: 0x14121a, alpha: 0.9 });
+        if (prop.hardness > 0) {
+          g.circle(prop.x, prop.y, prop.r).fill({ color: 0x2a2630, alpha: 0.95 });
+          g.circle(prop.x, prop.y, prop.r).stroke({ color: 0x7af5ff, alpha: 0.35, width: 2 });
+          g.circle(prop.x, prop.y, prop.r * 0.55).fill({ color: 0x14121a, alpha: 0.9 });
+        } else {
+          // 已塌落：只剩碎块
+          g.circle(prop.x - 6, prop.y + 4, prop.r * 0.7).fill({ color: 0x3a3440, alpha: 0.9 });
+          g.circle(prop.x + 8, prop.y - 3, prop.r * 0.5).fill({ color: 0x2a2630, alpha: 0.9 });
+          g.circle(prop.x, prop.y, prop.r * 1.6).stroke({ color: 0xff8a3d, alpha: 0.25, width: 1.5 });
+        }
       } else if (prop.kind === 'crate') {
         const color = prop.metal ? 0x8fa3ad : 0x7a5636;
         g.rect(prop.x - prop.r, prop.y - prop.r, prop.r * 2, prop.r * 2).fill({ color, alpha: 0.9 });
@@ -122,6 +130,40 @@ export class PropsView {
         g.circle(prop.x, prop.y, prop.r).fill({ color: 0x14181e, alpha: 0.95 });
         g.circle(prop.x, prop.y, prop.r).stroke({ color: prop.powered ? 0xa0f0ff : 0x3a4a52, width: 2 });
         g.moveTo(prop.x, prop.y - 14).lineTo(prop.x, prop.y + 14).stroke({ color: prop.powered ? 0xd8fbff : 0x6a7a82, width: 3 });
+      } else if (prop.kind === 'spring') {
+        // 弹簧板：同心圆 + 蓄力进度
+        g.circle(prop.x, prop.y, prop.r).fill({ color: 0x1c2430, alpha: 0.95 });
+        g.circle(prop.x, prop.y, prop.r).stroke({ color: 0x7af5ff, alpha: 0.7, width: 2 });
+        g.circle(prop.x, prop.y, prop.r * 0.55).stroke({ color: 0xffb066, alpha: 0.8, width: 2 });
+      } else if (prop.kind === 'barrel') {
+        g.circle(prop.x, prop.y, prop.r).fill({ color: 0xb23a2a, alpha: 0.95 });
+        g.circle(prop.x, prop.y, prop.r).stroke({ color: 0xffd166, width: 2 });
+        g.moveTo(prop.x, prop.y - prop.r * 0.6).lineTo(prop.x, prop.y + prop.r * 0.6).stroke({ color: 0x1a120c, width: 2 });
+      } else if (prop.kind === 'plate') {
+        g.rect(prop.x - prop.r, prop.y - prop.r * 0.6, prop.r * 2, prop.r * 1.2)
+          .fill({ color: prop.powered ? 0xffd166 : 0x2a3440, alpha: 0.95 });
+        g.rect(prop.x - prop.r, prop.y - prop.r * 0.6, prop.r * 2, prop.r * 1.2)
+          .stroke({ color: 0x7af5ff, alpha: 0.6, width: 2 });
+      } else if (prop.kind === 'pendulum') {
+        const angle = pendulumAngleOf(world, prop.id);
+        const bobX = prop.x + Math.sin(angle) * 130;
+        const bobY = prop.y + Math.cos(angle) * 130;
+        g.circle(prop.x, prop.y, 6).fill({ color: 0x7af5ff, alpha: 0.8 });
+        g.moveTo(prop.x, prop.y).lineTo(bobX, bobY).stroke({ color: 0x9aa4b2, width: 3 });
+        g.circle(bobX, bobY, prop.r).fill({ color: 0x7a2e2e, alpha: 0.95 });
+        g.circle(bobX, bobY, prop.r).stroke({ color: 0xffb066, width: 2 });
+      } else if (prop.kind === 'crowbar') {
+        g.rect(prop.x - prop.r, prop.y - prop.r * 0.5, prop.r * 2, prop.r)
+          .fill({ color: prop.on ? 0x7af5ff : 0x4a4038, alpha: 0.9 });
+        g.rect(prop.x - 3, prop.y - prop.r * 1.3, 6, prop.r * 2.6).stroke({ color: 0xd8e6ea, width: 2 });
+      } else if (prop.kind === 'pulley') {
+        g.circle(prop.x, prop.y, prop.r * 0.6).stroke({ color: 0xd8e6ea, width: 3 });
+        g.circle(prop.x, prop.y, prop.r * 0.2).fill({ color: 0x7af5ff, alpha: 0.9 });
+        g.moveTo(prop.x, prop.y + prop.r * 0.6).lineTo(prop.x, prop.y + prop.r * 2).stroke({ color: 0x9aa4b2, width: 2 });
+        g.circle(prop.x, prop.y + prop.r * 2.2, prop.on ? prop.r * 0.3 : prop.r * 0.8)
+          .fill({ color: 0xffd166, alpha: 0.85 });
+      } else if (prop.kind === 'debris') {
+        g.circle(prop.x, prop.y, prop.r).fill({ color: 0x3a3440, alpha: 0.6 });
       }
     }
     // 通电电极之间拉一条电弧

@@ -3,13 +3,17 @@ import { clampToBounds } from '../core/math';
 import { damagePlayer } from './systems/damage';
 import { sendNotice } from './systems/notice';
 import { materialAt } from './terrain';
+import { barrelTravelOf, interactHardcoreProp, setBarrelTravel } from './hardcore';
 
 /**
  * 物理机关（M4）。全部是简单圆体：柱子挡弹、箱子可推、闸刀控制电路、
  * 电磁铁吸金属箱、电极之间放电。放在基地东侧的试验场，后续可以按关卡摆放。
  */
 
-export type PropKind = 'pillar' | 'crate' | 'lever' | 'magnet' | 'electrode';
+export type PropKind =
+  | 'pillar' | 'crate' | 'lever' | 'magnet' | 'electrode'
+  // 硬核物理层（M5）：结构坍塌用 pillar，新增机关见 hardcore.ts
+  | 'spring' | 'barrel' | 'plate' | 'pendulum' | 'crowbar' | 'pulley' | 'debris';
 
 export interface Prop {
   id: number;
@@ -79,6 +83,14 @@ export function createProps(): Prop[] {
   // 并联电路：任一闸刀合上就通电
   add('lever', '闸刀 P1', 920, 180, 16, { circuit: 'parallel', mode: 'parallel' });
   add('lever', '闸刀 P2', 980, 180, 16, { circuit: 'parallel', mode: 'parallel' });
+
+  // 硬核物理层试验场（基地东侧）
+  add('spring', '弹簧板', 1180, 300, 30, { hardness: 0, mass: 1 });
+  add('barrel', '爆桶', 900, 260, 22, { mass: 5, hardness: 0 });
+  add('plate', '压力板', 760, 460, 26, { hardness: 0, mass: 1 });
+  add('pendulum', '摆锤', 1240, 200, 26, { hardness: 0, mass: 999 });
+  add('crowbar', '撬棍机关', 640, 400, 22, { hardness: 0, mass: 999 });
+  add('pulley', '动滑轮吊灯', 860, 480, 24, { hardness: 0, mass: 999 });
   return props;
 }
 
@@ -108,7 +120,9 @@ export function toggleLever(world: GameWorld, playerId: number): void {
   if (!transform) return;
   const lever = nearestLever(world, transform.x, transform.y);
   if (!lever) {
-    sendNotice(world, '附近没有闸刀（试验场在基地东侧）', 'info');
+    // 没有闸刀时尝试撬棍 / 滑轮 / 摆锤（hardcore.ts）
+    if (interactHardcoreProp(world, playerId)) return;
+    sendNotice(world, '附近没有可交互的机关（试验场在基地东侧）', 'info');
     return;
   }
   lever.on = !lever.on;
@@ -214,8 +228,9 @@ export function propSystem(world: GameWorld, dt: number): void {
 export function resolvePropContacts(world: GameWorld, dt: number): void {
   const props = world.props;
   const ecs = world.ecs;
+  const nonSolid: ReadonlySet<string> = new Set(['lever', 'electrode', 'plate', 'spring', 'pendulum', 'crowbar', 'pulley', 'debris']);
   for (const prop of props) {
-    if (prop.kind === 'lever' || prop.kind === 'electrode') continue;
+    if (nonSolid.has(prop.kind)) continue;
     for (const id of ecs.ids()) {
       const transform = world.transforms.get(id);
       const movement = world.movements.get(id);
@@ -230,7 +245,7 @@ export function resolvePropContacts(world: GameWorld, dt: number): void {
       const ny = dy / dist;
       const player = world.players.get(id);
 
-      if (prop.kind === 'crate') {
+      if (prop.kind === 'crate' || prop.kind === 'barrel') {
         // 推重物：体力与推动距离成正比，体力不足时推不动（而不是慢慢推）。
         const canPush = player ? player.stamina > 0.5 : false;
         const share = canPush ? Math.min(overlap, 6) : 0;
@@ -238,8 +253,12 @@ export function resolvePropContacts(world: GameWorld, dt: number): void {
           prop.x -= nx * share;
           prop.y -= ny * share;
           if (player) {
-            player.stamina = Math.max(0, player.stamina - share * 0.18);
+            player.stamina = Math.max(0, player.stamina - share * (prop.kind === 'barrel' ? 0.12 : 0.18));
             player.staminaDelay = world.config.stamina.regenDelay;
+          }
+          if (prop.kind === 'barrel') {
+            const travel = barrelTravelOf(world, prop.id) + share;
+            setBarrelTravel(world, prop.id, travel);
           }
         }
         transform.x += nx * (overlap - share);
