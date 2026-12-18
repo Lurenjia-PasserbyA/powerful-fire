@@ -46,8 +46,13 @@ export async function setupNet(
 ): Promise<NetRuntime | null> {
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('net');
-  createNetPanel(hudRoot);
   if (mode !== 'host' && mode !== 'join' && mode !== 'client' && mode !== 'server') return null;
+  // 协议 v3（权威服务端）：URL 带 proto=3 时切到权威快照客户端
+  if (params.get('proto') === '3') {
+    const { setupNetV3 } = await import('./net-v3-setup');
+    return setupNetV3(world, layers, hudRoot);
+  }
+  createNetPanel(hudRoot);
 
   const room = (params.get('room') ?? 'PF').toUpperCase().slice(0, 8);
   const rawAddr = params.get('addr');

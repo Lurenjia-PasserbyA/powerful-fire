@@ -131,7 +131,7 @@
 | M1 共享核心 ✅ | 迁 `sim/physics/data` 到 `shared/`，切断 DOM 依赖；esbuild 产出 `shared/sim.mjs`；同种子同输入 3000 步回放一致 | 单机行为零回归；Node 能跑一个无头世界 60s 不报错 | 1.8.0 |
 | M2 协议与客户端壳 ✅ | 协议 v3 编解码、二进制读写、`NetClient` 状态机、本地预测与插值；单机走同一套接口（本地宿主） | 单机零感知切换；弱网模拟（200ms/2% 丢包）可玩 | 1.8.0 |
 | M3 权威服务端 ✅ | 房间管理、tick 循环、输入队列、快照差分、存档落盘、重连令牌、限流 | 4 人房间 CPU < 8%（单核）、快照 < 3KB/s/人、房主退出房间存活 | 1.9.0 |
-| M4 客户端联机 | 联机渲染补全（机关/地形/蒸汽）、命中反馈延迟补偿、断线重连 UI、聊天栏与房主指令 | 80–150ms 延迟下命中判定与单机一致；重连恢复率 100% | 1.9.0 |
+| M4 客户端联机 ✅（首版） | 联机渲染补全（机关/地形/蒸汽）、命中反馈延迟补偿、断线重连 UI、聊天栏与房主指令 | 80–150ms 延迟下命中判定与单机一致；重连恢复率 100% | 1.9.0 |
 | M5 入口重做 | 多人游戏页、服务器列表、存档内开放、邀请链接、兼容跳转 | 从主菜单到进房 ≤ 3 次点击；无地址手填也能进局域网房 | 2.0.0 |
 | M6 运维与发布 | 指标、控制台、Docker/TLS、压测、文档、四端打包 | 8 房间 × 4 人压测稳定 30min；错误率 < 0.1% | 2.0.0 |
 
@@ -181,4 +181,12 @@
   - 限流：每连接 120 msg/s、突发 240；包体上限 16KB（`maxPayload`）；非法坐标/非有限数拒绝；
   - HTTP：`POST /api/v3/rooms` 建房、`GET /api/v3/rooms` 列表；WS 新路径 `/ws/v3`（旧 `/ws` v2 中继保持兼容）；
   - 测试：`server/test/room.test.mjs` 9 例（移动同步与快照预算、指令、房主权限、重连/管理员转移、容量与密码、存档、WS 端到端、WS 重连、RoomManager），`npm run test:server` 共 32/32。
-- **M4–M6**：未开始。
+- **M4 客户端联机（首版）**：`src/app/net-v3-setup.ts`，URL 带 `net=join|client|server&proto=3&addr=<http(s)://host:port>` 时由 `setupNet` 动态分派：
+  - `NetClientV3` + `WebSocketTransport` 连接 `<ws>/ws/v3`，30Hz 输入帧（move/aim/fire/dodge/ult/sprint/slot），`snapshots` 用 `SnapshotBuffer.sample()` 100ms 插值后投影；
+  - 快照投影（`SnapshotProjector`）：本地玩家、远程玩家（`spawnRemotePlayer`）、敌人（`spawnEnemy`）、投射物/区域/光球（对象池逐帧对齐）、机关（按 `createProps()` 顺序同步 x/y/on）；渲染完全复用现有 `WorldRenderer`/`PropsView`；
+  - 指令：`requestBuy / requestUpgrade / requestTeleport / requestLoadout` 转为 `command` 帧；聊天栏（Enter 聚焦、输入框内按键不再驱动角色）与 `event`→HUD notice；
+  - 断线后 600ms 用 `resume` 令牌自动重连（`welcome` 前失败短重试 4 次）；
+  - 未知/缺省 room 时先 `POST /api/v3/rooms` 自动建房（`?create=1` 或未带 room）；
+  - `hudState()` 读最新快照的波次/群系/Boss。
+- **M4 遗留**：命中反馈延迟补偿（本地预测仅做位置对齐）、冷却/体力预测、v3 入口并入新菜单（M5）。
+- **M5–M6**：未开始（入口重做中「单人存档开局 / 存档内开局域网 / 多人服务器入口」已在 v1.7 主菜单侧完成，服务器线的统一入口待 v3 默认化后收口）。

@@ -76,6 +76,9 @@ export class Keyboard {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (event.repeat) return;
+    // 聊天栏/输入框聚焦时不吃按键（否则打字会移动角色）
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     if (this.boundKeys.includes(event.code)) event.preventDefault();
     this.down.add(event.code);
     this.pressedThisStep.add(event.code);
